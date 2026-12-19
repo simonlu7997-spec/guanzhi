@@ -235,6 +235,19 @@ def strip_meta(edition: dict) -> dict:
     return {key: edition.get(key) for key in keys if key in edition}
 
 
+def content_view(edition: dict) -> dict:
+    """把草稿/已出刊内容归一化到同一形状后用于比较（忽略 corrections 与缺失字段的默认值差异）。"""
+    return {
+        "date": edition.get("date"),
+        "demo": bool(edition.get("demo", False)),
+        "intro": edition.get("intro") or "",
+        "stories": edition.get("stories") or [],
+        "recommended": edition.get("recommended") or [],
+        "cover": edition.get("cover"),
+        "deep_reads": edition.get("deep_reads") or [],
+    }
+
+
 def load_index() -> dict:
     if INDEX_PATH.exists():
         data = load_json(INDEX_PATH)
@@ -336,28 +349,28 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False) -
             version = prev_version + 1 if bump_version else prev_version
 
         corrections = list(draft.get("corrections") or [])
+        correction_note = (correction or "").strip()
         if existing is not None:
             prev_path = DATA_DIR / existing["path"]
             prev = load_json(prev_path) if prev_path.exists() else None
             prev_corrections = list((prev or {}).get("corrections") or [])
-            prev_content = strip_meta(prev or {})
-            new_content = strip_meta(draft)
             prev_demo = bool((prev or {}).get("demo", existing.get("demo", False)))
-            if prev is not None and prev_content == new_content:
-                # 重复提交相同内容：复用现有版本
+            unchanged = prev is not None and content_view(prev) == content_view(draft)
+            if unchanged:
+                # 内容未变化（含重复提交同一草稿）：复用现有版本，不追加更正
                 print("内容未变化，复用现有版本：" + existing["path"])
                 return 0
-            if not correction:
+            if not correction_note:
                 # 演示期 → 同期真实刊物：允许直接更新，无需更正说明
                 if not (prev_demo and not demo):
                     print("发布失败：该日期已发布，修改已出刊内容必须提供 --correction 说明")
                     return 1
-            if prev is not None and prev_content != new_content:
+            if prev is not None:
                 if prev_demo and not demo:
                     # 演示数据被真实刊物替换：不记更正
                     corrections = prev_corrections
-                elif correction:
-                    corrections = prev_corrections + [{"at": now_iso(), "note": correction.strip()}]
+                elif correction_note:
+                    corrections = prev_corrections + [{"at": now_iso(), "note": correction_note}]
                 else:
                     corrections = prev_corrections
             else:
