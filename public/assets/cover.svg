@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="定盘">
+  <rect width="1200" height="675" fill="#f5f2ea"/>
+  <rect x="0" y="0" width="1200" height="24" fill="#1f3b33"/>
+  <text x="72" y="300" font-family="Songti SC, Noto Serif SC, serif" font-size="150" font-weight="700" fill="#15120e">定盘</text>
+  <text x="76" y="372" font-family="Georgia, serif" font-size="30" letter-spacing="8" fill="#7d7566">DINGPAN · 无算法新闻台</text>
+  <line x1="72" y1="470" x2="1128" y2="470" stroke="#9b2c20" stroke-width="4"/>
+  <text x="72" y="530" font-family="Songti SC, Noto Serif SC, serif" font-size="34" fill="#302a23">每天早晨，把该知道的事摊开讲。</text>
+  <text x="72" y="590" font-family="Georgia, serif" font-size="22" fill="#c39a55">DAILY EDITION</text>
+</svg>
