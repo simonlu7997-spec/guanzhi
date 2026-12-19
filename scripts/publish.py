@@ -129,7 +129,8 @@ def validate_story(story, index: int, seen_ids: set[str]) -> list[str]:
                     continue
                 if not isinstance(item.get("point"), str) or not item.get("point", "").strip():
                     errors.append(cp + ".point 必填")
-                if item.get("assessment") not in ALLOWED_ASSESSMENTS:
+                assessment = item.get("assessment")
+                if not isinstance(assessment, str) or assessment not in ALLOWED_ASSESSMENTS:
                     errors.append(cp + ".assessment 必须是 " + "/".join(sorted(ALLOWED_ASSESSMENTS)))
                 evidence = item.get("evidence")
                 if not isinstance(evidence, list) or len(evidence) < 1:

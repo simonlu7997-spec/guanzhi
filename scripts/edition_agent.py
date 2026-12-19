@@ -747,7 +747,9 @@ def choose_recommended(stories: list[dict], config: dict, limit: int = DEFAULT_R
     return picked[:limit]
 
 
-def to_edition(model_output: dict, candidates: list[dict], date: str, demo: bool, limit: int = DEFAULT_LIMIT, recommend_limit: int = DEFAULT_RECOMMEND, enforce_diversity: bool = True) -> dict:
+def to_edition(model_output: dict, candidates: list[dict], date: str, demo: bool, limit: int = DEFAULT_LIMIT, recommend_limit: int = DEFAULT_RECOMMEND, enforce_diversity: bool = True, expected_category: str | None = None) -> dict:
+    if not isinstance(model_output, dict):
+        model_output = {}
     by_id = {c["candidate_id"]: c for c in candidates}
     stories_out: list[tuple[dict, bool]] = []
     seen_story_ids: set[str] = set()
@@ -756,7 +758,8 @@ def to_edition(model_output: dict, candidates: list[dict], date: str, demo: bool
     for index, story in enumerate(model_output.get("stories") or []):
         if not isinstance(story, dict):
             continue
-        cids = [cid for cid in (story.get("candidate_ids") or []) if cid in by_id]
+        raw_cids = story.get("candidate_ids") or []
+        cids = [cid for cid in raw_cids if isinstance(cid, str) and cid in by_id] if isinstance(raw_cids, list) else []
         if not cids:
             continue
         # 同一来源只记一次，最多 3 个来源（对照最多 2-3 源）
@@ -806,12 +809,15 @@ def to_edition(model_output: dict, candidates: list[dict], date: str, demo: bool
             suffix += 1
         seen_story_ids.add(story_id)
 
-        section_value = str(story.get("section") or by_id[cids[0]].get("section") or SECTION_FALLBACK).strip()
-        section_value = SECTION_ALIASES.get(section_value, section_value)
-        if section_value not in ALL_CATEGORIES:
-            section_value = SECTION_ALIASES.get(str(by_id[cids[0]].get("section") or "").strip(), "")
+        if expected_category and expected_category in ALL_CATEGORIES:
+            section_value = expected_category
+        else:
+            section_value = str(story.get("section") or by_id[cids[0]].get("section") or SECTION_FALLBACK).strip()
+            section_value = SECTION_ALIASES.get(section_value, section_value)
             if section_value not in ALL_CATEGORIES:
-                section_value = SECTION_FALLBACK
+                section_value = SECTION_ALIASES.get(str(by_id[cids[0]].get("section") or "").strip(), "")
+                if section_value not in ALL_CATEGORIES:
+                    section_value = SECTION_FALLBACK
         entry = {
             "id": story_id,
             "section": section_value,
@@ -1247,7 +1253,11 @@ def run(args) -> int:
                 continue
             if not intro_text and isinstance(parsed, dict):
                 intro_text = str(parsed.get("intro") or "").strip()
-            part = to_edition(parsed, subset, date, demo=False, limit=limit, recommend_limit=0)
+            try:
+                part = to_edition(parsed, subset, date, demo=False, limit=limit, recommend_limit=0, expected_category=cat)
+            except Exception as exc:  # noqa: BLE001
+                print("分类转换失败 " + cat + "：" + str(exc)[:120])
+                continue
             got = part.get("stories") or []
             print("分类 " + cat + " 选中 " + str(len(got)) + " 条")
             stories_all.extend(got)
