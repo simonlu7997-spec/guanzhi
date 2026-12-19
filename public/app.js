@@ -356,7 +356,8 @@
       markReadBtn.disabled = readAlready;
       markReadBtn.textContent = readAlready ? '本期已读' : '标记本期已读';
 
-      renderCorrections(edition);
+      correctionsEl.innerHTML = '';
+      correctionsEl.hidden = true;
     } else {
       introEl.textContent = '';
       introEl.hidden = true;
