@@ -132,12 +132,25 @@ def normalize_text(value: str) -> str:
     return value
 
 
+_TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
+
+
 def normalize_url(value: str) -> str:
     value = (value or "").strip()
+    if not value:
+        return ""
     value = re.sub(r"#.*$", "", value)
     value = re.sub(r"^https?://", "", value, flags=re.I)
     value = re.sub(r"^www\.", "", value, flags=re.I)
-    value = re.sub(r"\?utm_[^&]+(&|$)", "", value)
+    # 结构化去掉跟踪参数，保留其它查询参数（避免把剩余参数拼到路径上）
+    try:
+        parts = urllib.parse.urlsplit("http://" + value)
+        qsl = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        kept = [(k, v) for (k, v) in qsl if not (k.lower().startswith("utm_") or k.lower() in _TRACKING_PARAMS)]
+        query = urllib.parse.urlencode(kept)
+        value = parts.netloc + parts.path + ("?" + query if query else "")
+    except ValueError:
+        pass
     return value.rstrip("/")
 
 
@@ -1105,7 +1118,7 @@ def collect_online() -> tuple[list[dict], list[dict]]:
     sources = config.get("sources") or []
     statuses: list[dict] = []
     seen_url: set[str] = set()
-    seen_title: set[str] = set()
+    seen_title: set[tuple[str, str]] = set()
 
     cutoff = now() - dt.timedelta(hours=window_hours)
     latest = now() + dt.timedelta(hours=2)  # 容忍少量时钟偏差
@@ -1155,12 +1168,13 @@ def collect_online() -> tuple[list[dict], list[dict]]:
             progressed = True
             nu = normalize_url(item.get("url", ""))
             nt = normalize_text(item.get("title", ""))
-            if (nu and nu in seen_url) or (nt and nt in seen_title):
+            title_key = (str(item.get("source") or ""), nt)
+            if (nu and nu in seen_url) or (nt and title_key in seen_title):
                 continue
             if nu:
                 seen_url.add(nu)
             if nt:
-                seen_title.add(nt)
+                seen_title.add(title_key)
             candidates.append(item)
             if len(candidates) >= max_candidates:
                 break
