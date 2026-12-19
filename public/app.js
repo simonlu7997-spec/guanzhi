@@ -33,6 +33,11 @@
   var readerStoryId = null;
   var loadToken = 0;
 
+  function safeHref(value) {
+    var s = String(value || '').trim();
+    return /^https?:\/\//i.test(s) ? s : null;
+  }
+
   function escapeHtml(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')
@@ -129,7 +134,17 @@
         var tr = document.createElement('tr');
         var th = document.createElement('th');
         var src = map[ev.source_id];
-        th.textContent = src ? src.name : ev.source_id;
+        var href = src && safeHref(src.url);
+        if (href) {
+          var a = document.createElement('a');
+          a.href = href;
+          a.textContent = src.name || ev.source_id;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          th.appendChild(a);
+        } else {
+          th.textContent = src ? src.name : ev.source_id;
+        }
         var td = document.createElement('td');
         td.textContent = ev.note || '';
         tr.appendChild(th); tr.appendChild(td); tbody.appendChild(tr);
@@ -140,10 +155,25 @@
   }
 
   function renderSourceNote(story) {
-    var names = (story.sources || []).map(function (s) { return s.name; });
+    var sources = story.sources || [];
     var p = document.createElement('p');
     p.className = 'source-note';
-    p.textContent = names.length ? '来源：' + names.join('、') : '';
+    if (!sources.length) return p;
+    p.appendChild(document.createTextNode('来源：'));
+    sources.forEach(function (src, i) {
+      if (i > 0) p.appendChild(document.createTextNode('、'));
+      var href = src && safeHref(src.url);
+      if (href) {
+        var a = document.createElement('a');
+        a.href = href;
+        a.textContent = (src && src.name) || href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        p.appendChild(a);
+      } else {
+        p.appendChild(document.createTextNode((src && src.name) || '来源'));
+      }
+    });
     return p;
   }
 
@@ -286,6 +316,21 @@
     try { window.history.replaceState({}, '', buildUrl({})); } catch (e) { /* ignore */ }
   }
 
+  function renderCorrections(edition) {
+    correctionsEl.innerHTML = '';
+    var list = Array.isArray(edition.corrections) ? edition.corrections : [];
+    if (!list.length) { correctionsEl.hidden = true; return; }
+    var title = document.createElement('div');
+    title.textContent = '更正记录';
+    correctionsEl.appendChild(title);
+    list.forEach(function (c) {
+      var p = document.createElement('p');
+      p.textContent = String(c.at || '') + ' · ' + String(c.note || '');
+      correctionsEl.appendChild(p);
+    });
+    correctionsEl.hidden = false;
+  }
+
   function renderToday(edition) {
     renderCatNav();
     var isRecommend = activeCat === RECOMMEND_TAB;
@@ -305,8 +350,7 @@
       markReadBtn.disabled = readAlready;
       markReadBtn.textContent = readAlready ? '本期已读' : '标记本期已读';
 
-      correctionsEl.innerHTML = '';
-      correctionsEl.hidden = true;
+      renderCorrections(edition);
     } else {
       introEl.textContent = '';
       introEl.hidden = true;
@@ -334,7 +378,7 @@
     head.className = 'panel-head';
     head.innerHTML = '<h2>来源对照</h2><p>同一事件，不同来源怎么说。点上方来源标签或直接看对读要点。</p>';
     el.appendChild(head);
-    var stories = recommendedStories(edition).filter(function (s) { return Array.isArray(s.comparison) && s.comparison.length; });
+    var stories = (edition.stories || []).filter(function (s) { return Array.isArray(s.comparison) && s.comparison.length; });
     if (!stories.length) {
       var empty = document.createElement('p');
       empty.className = 'state';
