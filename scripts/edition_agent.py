@@ -151,51 +151,64 @@ def strip_html(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def _local_name(tag: str) -> str:
+    return (tag or "").split("}", 1)[-1].lower()
+
+
+def _child_text(node, local_name: str) -> str:
+    for child in list(node):
+        if _local_name(child.tag) == local_name:
+            return "".join(child.itertext()).strip()
+    return ""
+
+
+def _iter_by_name(root, local_name: str):
+    for node in root.iter():
+        if _local_name(node.tag) == local_name:
+            yield node
+
+
 def parse_rss_or_atom(raw: bytes) -> list[dict]:
     try:
         root = ET.fromstring(raw)
     except ET.ParseError:
         return []
     items: list[dict] = []
-    tag = root.tag.split("}")[-1].lower()
+    tag = _local_name(root.tag)
     if tag == "rdf":
         # RSS 1.0 / RDF（如 DW 中文）
-        for item in root.findall("{http://purl.org/rss/1.0/}item"):
-            title = (item.findtext("{http://purl.org/rss/1.0/}title") or "").strip()
-            link = (item.findtext("{http://purl.org/rss/1.0/}link") or "").strip()
-            desc = strip_html(item.findtext("{http://purl.org/rss/1.0/}description") or "")[:400]
-            tm = (item.findtext("{http://purl.org/dc/elements/1.1/}date") or "").strip()
+        for item in _iter_by_name(root, "item"):
+            title = _child_text(item, "title")
+            link = _child_text(item, "link")
+            desc = strip_html(_child_text(item, "description"))[:400]
+            tm = _child_text(item, "date") or _child_text(item, "pubdate")
             items.append({"title": title, "url": link, "time": tm, "description": desc})
     elif tag == "rss":
-        for item in root.iter("item"):
-            def text(tag_name: str) -> str:
-                node = item.find(tag_name)
-                return (node.text or "").strip() if node is not None else ""
+        for item in _iter_by_name(root, "item"):
             items.append({
-                "title": text("title"),
-                "url": text("link"),
-                "time": text("pubDate"),
-                "description": strip_html(text("description"))[:400],
+                "title": _child_text(item, "title"),
+                "url": _child_text(item, "link"),
+                "time": _child_text(item, "pubdate"),
+                "description": strip_html(_child_text(item, "description"))[:400],
             })
     elif tag == "feed":
-        ns = {k: v for k, v in re.findall(r'xmlns:?([a-zA-Z0-9]*)="([^"]+)"', raw.decode("utf-8", "ignore"))[:4]}
-        for entry in root.iter("entry"):
-            title = "".join(entry.findtext("title", default="") or "").strip()
+        for entry in _iter_by_name(root, "entry"):
+            title = _child_text(entry, "title")
             link = ""
-            for node in entry.iter():
-                if node.tag.split("}")[-1] == "link":
+            for node in entry:
+                if _local_name(node.tag) == "link":
                     href = node.get("href")
                     if href:
                         link = href
                         rel = node.get("rel")
                         if rel in (None, "alternate"):
                             break
-            time = entry.findtext("updated") or entry.findtext("published") or ""
-            summary = entry.findtext("summary") or entry.findtext("content") or ""
+            time_val = _child_text(entry, "updated") or _child_text(entry, "published")
+            summary = _child_text(entry, "summary") or _child_text(entry, "content")
             items.append({
                 "title": title,
                 "url": link,
-                "time": time,
+                "time": time_val,
                 "description": strip_html(summary)[:400],
             })
     return items
@@ -293,7 +306,11 @@ def _fetch_source_once(source: dict, timeout: float) -> tuple[list[dict], str | 
             raw = response.read(2_000_000)
     except Exception as exc:  # noqa: BLE001
         return [], str(exc)
-    parsed = parse_rss_or_atom(raw)
+    try:
+        parsed = parse_rss_or_atom(raw)
+    except Exception as exc:  # noqa: BLE001
+        parsed = []
+        _ = exc
     if not parsed and source.get("type") == "thepaper":
         parsed, err = fetch_thepaper(source, timeout)
         if err:
@@ -326,7 +343,10 @@ def fetch_source(source: dict, timeout: float) -> tuple[list[dict], str | None]:
     attempts = max(1, int(source.get("retries") or 3))
     last: tuple[list[dict], str | None] = ([], "未尝试")
     for i in range(attempts):
-        items, err = _fetch_source_once(source, timeout)
+        try:
+            items, err = _fetch_source_once(source, timeout)
+        except Exception as exc:  # noqa: BLE001
+            items, err = [], "解析异常: " + str(exc)[:120]
         if err is None:
             return items, None
         last = (items, err)
@@ -1002,8 +1022,21 @@ def collect_online() -> tuple[list[dict], list[dict]]:
     latest = now() + dt.timedelta(hours=2)  # 容忍少量时钟偏差
     per_source: list[list[dict]] = []
 
+    def error_kind(err) -> str:
+        if err is None:
+            return "ok"
+        text = str(err)
+        if "0 条" in text:
+            return "empty"
+        if "解析" in text or "parse" in text.lower() or "未找到" in text:
+            return "parse"
+        return "network"
+
     for source in sources:
-        items, error = fetch_source(source, timeout)
+        try:
+            items, error = fetch_source(source, timeout)
+        except Exception as exc:  # noqa: BLE001
+            items, error = [], "抓取异常: " + str(exc)[:120]
         kept: list[dict] = []
         for item in items:
             t = _parse_entry_time(item.get("time", ""))
@@ -1016,6 +1049,7 @@ def collect_online() -> tuple[list[dict], list[dict]]:
             "items": len(items),
             "in_window": len(kept),
             "error": error,
+            "error_kind": error_kind(error),
         })
         per_source.append(kept)
 
