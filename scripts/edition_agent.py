@@ -40,6 +40,7 @@ import publish  # noqa: E402
 CONFIG_PATH = ROOT / "config" / "sources.json"
 FIXTURE_PATH = ROOT / "fixtures" / "candidates_sample.json"
 WORK_DIR = ROOT / "work"
+STAGING_ASSETS_DIR = WORK_DIR / "assets-staging"
 DRAFTS_DIR = ROOT / "drafts"
 TZ = dt.timezone(dt.timedelta(hours=8))
 
@@ -494,19 +495,39 @@ def translate_article(title: str, paragraphs: list[str], config: dict) -> list[s
     return [ln.strip() for ln in text.split("\n") if ln.strip()]
 
 
-def download_asset(url: str, target: Path, timeout: float = 20) -> bool:
+def _sniff_image_ext(raw: bytes) -> str | None:
+    if raw[:3] == b"\xff\xd8\xff":
+        return ".jpg"
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return ".webp"
+    if raw[:6] in (b"GIF87a", b"GIF89a"):
+        return ".gif"
+    return None
+
+
+def download_staged_asset(url: str, timeout: float = 20) -> str | None:
+    """下载图片到暂存目录（不直接写 public/），按内容哈希命名，返回文件名。"""
     try:
         request = urllib.request.Request(url, headers={"User-Agent": UA})
         with _urlopen(request, timeout=timeout) as response:
             raw = response.read(3_000_000)
         if len(raw) < 2000:
-            return False
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with target.open("wb") as fh:
-            fh.write(raw)
-        return True
+            return None
+        ext = _sniff_image_ext(raw)
+        if not ext:
+            return None
+        name = hashlib.sha256(raw).hexdigest()[:16] + ext
+        STAGING_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+        target = STAGING_ASSETS_DIR / name
+        if not target.exists():
+            tmp = target.with_suffix(target.suffix + ".tmp")
+            tmp.write_bytes(raw)
+            os.replace(tmp, target)
+        return name
     except Exception:  # noqa: BLE001
-        return False
+        return None
 
 
 def enrich_story(story: dict, config: dict, date: str, assets_dir: Path, idx: int, prefix: str = "story") -> None:
@@ -522,14 +543,8 @@ def enrich_story(story: dict, config: dict, date: str, assets_dir: Path, idx: in
         if paragraphs:
             story["body"] = translate_article(story.get("title", ""), paragraphs, config)
         if og_image and og_image.startswith("http"):
-            ext = ".jpg"
-            low = og_image.split("?")[0].lower()
-            if low.endswith(".png"):
-                ext = ".png"
-            elif low.endswith(".webp"):
-                ext = ".webp"
-            name = prefix + "-" + date + "-" + str(idx + 1) + ext
-            if download_asset(og_image, assets_dir / name):
+            name = download_staged_asset(og_image)
+            if name:
                 story["image"] = "assets/" + name
     except Exception as exc:  # noqa: BLE001
         print("  稿件增强失败（保留摘要版）: " + story.get("title", "")[:24] + " | " + str(exc)[:80])

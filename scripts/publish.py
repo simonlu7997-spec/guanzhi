@@ -264,6 +264,40 @@ def do_validate(path: Path) -> int:
     return 0
 
 
+def materialize_assets(edition: dict) -> None:
+    """把草稿引用的暂存图片（work/assets-staging）复制进 public/assets（仅当目标不存在）。
+
+    图片按内容哈希命名：已存在即相同内容，无需覆盖；因此不会改动已出刊刊物的图片。
+    """
+    staging = ROOT / "work" / "assets-staging"
+    dest = ROOT / "public" / "assets"
+    names: set[str] = set()
+    items = list(edition.get("stories") or []) + list(edition.get("deep_reads") or [])
+    cover = edition.get("cover")
+    if isinstance(cover, dict):
+        items.append(cover)
+    for story in items:
+        if not isinstance(story, dict):
+            continue
+        img = story.get("image") or ""
+        if isinstance(img, str) and img.startswith("assets/"):
+            name = img[len("assets/"):].strip()
+            if name and "/" not in name and name not in ("..", "."):
+                names.add(name)
+    for name in names:
+        target = dest / name
+        if target.exists():
+            continue
+        src = staging / name
+        if not src.exists():
+            print("警告：缺少图片文件（暂存与线上目录均无）: assets/" + name)
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_bytes(src.read_bytes())
+        os.replace(tmp, target)
+
+
 def do_publish(path: Path, correction: str | None, bump_version: bool = False) -> int:
     try:
         draft = load_json(path)
@@ -345,6 +379,7 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False) -
             "deep_reads": draft.get("deep_reads"),
             "corrections": corrections,
         }
+        materialize_assets(payload)
         rel_path = "editions/" + date + ".v" + str(version) + ".json"
         atomic_write_json(DATA_DIR / rel_path, payload)
 
