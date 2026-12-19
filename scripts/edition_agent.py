@@ -641,6 +641,8 @@ def enrich_story(story: dict, config: dict, date: str, assets_dir: Path, idx: in
         paragraphs, og_image = extract_article(html_text)
         if paragraphs:
             story["body"] = translate_article(story.get("title", ""), paragraphs, config)
+            if len(paragraphs) > 12:
+                story["body_truncated"] = True
         if og_image and og_image.startswith("http"):
             name = download_staged_asset(og_image)
             if name:
@@ -654,12 +656,18 @@ def enrich_edition(output: dict, config: dict, date: str) -> None:
     assets_dir = ROOT / "public" / "assets"
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda pair: enrich_story(pair[1], config, date, assets_dir, pair[0]), list(enumerate(stories))))
-    cover = None
-    for story in stories:
-        if story.get("image"):
-            cover = {"image": story["image"], "caption": story.get("title", "")[:40]}
+    # 封面与头版绑定同一篇稿件（推荐列表第一项；无推荐时取第一条）
+    by_id = {s.get("id"): s for s in stories if isinstance(s, dict)}
+    head = None
+    for rid in (output.get("recommended") or []):
+        if rid in by_id:
+            head = by_id[rid]
             break
-    if not cover:
+    if head is None and stories:
+        head = stories[0]
+    if head and head.get("image"):
+        cover = {"image": head["image"], "caption": head.get("title", "")[:40]}
+    else:
         cover = {"image": "assets/cover.svg", "caption": ""}
     output["cover"] = cover
 

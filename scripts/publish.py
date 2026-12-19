@@ -210,6 +210,12 @@ def validate_edition(edition) -> list[str]:
             seen_deep: set[str] = set()
             for index, story in enumerate(deep_reads):
                 errors.extend(validate_story(story, index, seen_deep))
+    # 整期 id 唯一：主稿与深读共用同一 id 空间（阅读器按 id 查找）
+    if isinstance(stories, list) and isinstance(deep_reads, list):
+        main_ids = {s.get("id") for s in stories if isinstance(s, dict) and isinstance(s.get("id"), str)}
+        for index, story in enumerate(deep_reads):
+            if isinstance(story, dict) and isinstance(story.get("id"), str) and story["id"] in main_ids:
+                errors.append("deep_reads[" + str(index) + "].id 与主稿重复: " + story["id"])
     intro = edition.get("intro")
     if intro is not None and not isinstance(intro, str):
         errors.append("intro 必须是字符串")

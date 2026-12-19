@@ -229,7 +229,8 @@
     var readBtn = document.createElement('button');
     readBtn.type = 'button';
     readBtn.className = 'btn-primary';
-    readBtn.textContent = '阅读全文 · 约 ' + readingMinutes(story) + ' 分钟';
+    var readLabel = !(story.body && story.body.length) ? '阅读摘要' : (story.body_truncated ? '阅读节译' : '阅读全文');
+    readBtn.textContent = readLabel + ' · 约 ' + readingMinutes(story) + ' 分钟';
     readBtn.addEventListener('click', function () { openReader(story.id); });
     actions.appendChild(readBtn);
     heroEl.appendChild(actions);
@@ -452,7 +453,7 @@
       var foot = document.createElement('div');
       foot.className = 'deep-foot';
       var meta = document.createElement('span');
-      meta.textContent = '约 ' + readingMinutes(story) + ' 分钟' + (story.body && story.body.length ? ' · 全文' : ' · 摘要');
+      meta.textContent = '约 ' + readingMinutes(story) + ' 分钟' + (story.body && story.body.length ? (story.body_truncated ? ' · 节译' : ' · 全文') : ' · 摘要');
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'story-open';
