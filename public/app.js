@@ -67,10 +67,14 @@
   }
 
   function todayShanghai() {
-    var now = new Date();
-    var utc = now.getTime() + now.getTimezoneOffset() * 60000;
-    var sh = new Date(utc + 8 * 3600000);
-    return sh.getFullYear() + '-' + String(sh.getMonth() + 1).padStart(2, '0') + '-' + String(sh.getDate()).padStart(2, '0');
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      var now = new Date();
+      var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+      var sh = new Date(utc + 8 * 3600000);
+      return sh.getFullYear() + '-' + String(sh.getMonth() + 1).padStart(2, '0') + '-' + String(sh.getDate()).padStart(2, '0');
+    }
   }
 
   function showState(text) {
@@ -688,7 +692,14 @@
     var count = recommendedStories(edition).length;
     var dateText = (edition.date || '').replace(/-/g, '.');
     var parts = [dateText, '第 ' + String(edition.edition_no || 1).padStart(3, '0') + ' 期'];
-    if (edition.date !== todayShanghai()) parts.push('今日尚未出刊');
+    var todayDate = todayShanghai();
+    var hasToday = false;
+    var latestDate = edition.date;
+    if (latestIndex && Array.isArray(latestIndex.editions) && latestIndex.editions.length) {
+      latestDate = latestIndex.editions.map(function (e) { return String(e.date || ''); }).sort().pop();
+      hasToday = latestIndex.editions.some(function (e) { return e.date === todayDate; });
+    }
+    if (!hasToday && edition.date === latestDate) parts.push('今日尚未出刊');
     metaEl.textContent = parts.join(' · ');
     demoBanner.hidden = !edition.demo;
     document.title = '观止 · ' + dateText;

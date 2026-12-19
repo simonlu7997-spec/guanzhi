@@ -5,7 +5,7 @@ PROJECT="/Users/luhao/.openclaw/workspace/projects/dingpan"
 cd "$PROJECT" || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
-DATE=$(date +%Y-%m-%d)
+DATE=$(TZ=Asia/Shanghai date +%Y-%m-%d)
 DRAFT="drafts/$DATE.json"
 LOG="work/publish-cron.log"
 mkdir -p work

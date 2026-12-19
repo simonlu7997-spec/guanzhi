@@ -9,7 +9,7 @@ DEEPSEEK_API_KEY=$(grep '^DEEPSEEK_API_KEY=' ../kouantong/.env 2>/dev/null | hea
 DEEPSEEK_BASE_URL=$(grep '^DEEPSEEK_BASE_URL=' ../kouantong/.env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"' | tr -d '\r')
 export DEEPSEEK_API_KEY DEEPSEEK_BASE_URL
 
-DATE=$(date +%Y-%m-%d)
+DATE=$(TZ=Asia/Shanghai date +%Y-%m-%d)
 mkdir -p work
 echo "===== $(date '+%F %T') generate start $DATE =====" >> work/agent-cron.log
 python3 -u scripts/edition_agent.py run --date "$DATE" >> work/agent-cron.log 2>&1
