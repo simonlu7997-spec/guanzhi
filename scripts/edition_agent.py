@@ -1040,9 +1040,12 @@ def offline_select(candidates: list[dict], date: str) -> dict:
         summary = strip_html(lead.get("description") or "")[:90]
         if not summary:
             summary = lead.get("title", "")
+        section_value = SECTION_ALIASES.get(str(lead.get("section") or "").strip(), str(lead.get("section") or "").strip())
+        if section_value not in ALL_CATEGORIES:
+            section_value = SECTION_FALLBACK
         entry = {
             "id": "story-" + str(index + 1),
-            "section": lead.get("section") or SECTION_FALLBACK,
+            "section": section_value,
             "title": lead.get("title", ""),
             "summary": summary,
             "why_it_matters": "该事件来自" + "、".join(s["name"] for s in sources[:2]) + "，可关注后续进展。",
@@ -1230,6 +1233,7 @@ def run(args) -> int:
     except FileNotFoundError:
         pass
 
+    suffix = ".offline" if args.offline else ""
     if args.offline:
         candidates = load_offline_candidates()
         statuses = [{"source": "fixture", "ok": True, "items": len(candidates), "error": None}]
@@ -1241,7 +1245,7 @@ def run(args) -> int:
         candidates, statuses = collect_online()
 
     collection = {"date": date, "generated_at": now().isoformat(), "sources": statuses, "candidates": candidates}
-    publish.atomic_write_json(WORK_DIR / ("collect-" + date + ".json"), collection)
+    publish.atomic_write_json(WORK_DIR / ("collect-" + date + suffix + ".json"), collection)
     for item in statuses:
         print(("OK  " if item["ok"] else "FAIL") + " " + str(item["source"]) + " items=" + str(item["items"]) + ("" if item["ok"] else " err=" + str(item["error"])))
     print("候选数量：" + str(len(candidates)))
@@ -1318,15 +1322,16 @@ def run(args) -> int:
             print("  - " + item)
         return 4
 
-    draft_path = DRAFTS_DIR / (date + ".json")
+    draft_path = DRAFTS_DIR / (date + suffix + ".json")
     publish.atomic_write_json(draft_path, output)
-    marker = {
-        "date": date,
-        "draft": str(draft_path.relative_to(ROOT)),
-        "sha256": hashlib.sha256(draft_path.read_bytes()).hexdigest(),
-        "finished_at": now().isoformat(),
-    }
-    publish.atomic_write_json(WORK_DIR / ("gen-ok-" + date + ".json"), marker)
+    if not args.offline:
+        marker = {
+            "date": date,
+            "draft": str(draft_path.relative_to(ROOT)),
+            "sha256": hashlib.sha256(draft_path.read_bytes()).hexdigest(),
+            "finished_at": now().isoformat(),
+        }
+        publish.atomic_write_json(WORK_DIR / ("gen-ok-" + date + ".json"), marker)
     print("草稿已生成：" + str(draft_path))
     for index, story in enumerate(output["stories"]):
         urls = ", ".join(s["url"] for s in story["sources"])
