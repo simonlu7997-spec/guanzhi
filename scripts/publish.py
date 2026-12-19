@@ -23,6 +23,7 @@ DATA_DIR = ROOT / "public" / "data"
 EDITIONS_DIR = DATA_DIR / "editions"
 INDEX_PATH = DATA_DIR / "index.json"
 LOCK_PATH = ROOT / ".publish.lock"
+BACKUP_DIR = ROOT / "work" / "editions-backup"
 
 TZ = dt.timezone(dt.timedelta(hours=8))
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -362,8 +363,10 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False) -
             else:
                 corrections = prev_corrections
 
-        # 确保版本号不与旧文件冲突
-        while (EDITIONS_DIR / (date + ".v" + str(version) + ".json")).exists() and existing is None:
+        # 确保版本号不与旧文件冲突：新日期或递增版本时，若目标已存在则顺延到下一个可用版本号
+        while (EDITIONS_DIR / (date + ".v" + str(version) + ".json")).exists() and (
+            existing is None or bump_version
+        ):
             version += 1
 
         payload = {
@@ -381,9 +384,16 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False) -
         }
         materialize_assets(payload)
         rel_path = "editions/" + date + ".v" + str(version) + ".json"
-        atomic_write_json(DATA_DIR / rel_path, payload)
+        target_path = DATA_DIR / rel_path
 
-        # 更新索引：每个日期只保留最新版本
+        # 覆盖同版本文件前先备份，索引写入失败时可以回滚，避免「正文已换、索引未更」的不一致
+        backup_path = None
+        if target_path.exists():
+            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+            stamp = dt.datetime.now(TZ).strftime("%Y%m%d-%H%M%S-%f")
+            backup_path = BACKUP_DIR / (date + ".v" + str(version) + "." + stamp + ".json")
+            backup_path.write_bytes(target_path.read_bytes())
+
         new_entries = [item for item in entries if item.get("date") != date]
         new_entries.append({
             "date": date,
@@ -393,7 +403,14 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False) -
             "demo": demo,
         })
         new_entries.sort(key=lambda item: item.get("date", ""), reverse=True)
-        atomic_write_json(INDEX_PATH, {"editions": new_entries})
+
+        try:
+            atomic_write_json(target_path, payload)
+            atomic_write_json(INDEX_PATH, {"editions": new_entries})
+        except Exception:
+            if backup_path is not None and backup_path.exists():
+                os.replace(backup_path, target_path)
+            raise
         print("已发布：" + date + "（第 " + str(edition_no) + " 期，v" + str(version) + "）→ " + rel_path)
         return 0
 
