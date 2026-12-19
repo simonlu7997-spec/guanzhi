@@ -1,0 +1,16 @@
+# 运行时产物 / 本地数据
+.publish.lock
+drafts/
+work/
+
+# 已发布内容与抓取图片（版权与体积原因不纳入代码库）
+public/data/
+public/assets/
+!public/assets/cover.svg
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

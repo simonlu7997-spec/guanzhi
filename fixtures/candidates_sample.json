@@ -1,0 +1,94 @@
+{
+  "candidates": [
+    {
+      "candidate_id": "c1",
+      "source": "示例通讯社",
+      "publisher": "示例通讯社",
+      "section": "财经",
+      "title": "示例央行宣布下调关键利率 25 个基点",
+      "url": "https://example.com/cb-rate",
+      "time": "2026-12-19T08:10:00+08:00",
+      "description": "示例央行今日宣布将关键利率下调 25 个基点，称将关注后续通胀数据。"
+    },
+    {
+      "candidate_id": "c2",
+      "source": "示例财经网",
+      "publisher": "示例财经网",
+      "section": "财经",
+      "title": "示例央行下调关键利率25个基点",
+      "url": "https://example.org/cb-rate-copy",
+      "time": "2026-12-19T08:40:00+08:00",
+      "description": "转载报道：央行下调利率 25 个基点。"
+    },
+    {
+      "candidate_id": "c3",
+      "source": "示例科技媒体",
+      "publisher": "示例科技媒体",
+      "section": "科技",
+      "title": "示例芯片厂商发布新一代制程工艺",
+      "url": "https://example.com/chip-node",
+      "time": "2026-12-19T07:30:00+08:00",
+      "description": "示例芯片厂商宣布新制程将于明年量产，首批客户为手机厂商。"
+    },
+    {
+      "candidate_id": "c4",
+      "source": "示例科技周刊",
+      "publisher": "示例科技周刊",
+      "section": "科技",
+      "title": "芯片厂商公布新一代制程工艺细节",
+      "url": "https://example.org/chip-node-detail",
+      "time": "2026-12-19T07:50:00+08:00",
+      "description": "报道称新制程能效提升，量产时间表与此前一致。"
+    },
+    {
+      "candidate_id": "c5",
+      "source": "示例国际台",
+      "publisher": "示例国际台",
+      "section": "国际",
+      "title": "示例地区举行气候部长级会议",
+      "url": "https://example.com/climate-meeting",
+      "time": "2026-12-19T06:20:00+08:00",
+      "description": "多国部长与会，讨论适应基金安排。"
+    },
+    {
+      "candidate_id": "c6",
+      "source": "示例科学网",
+      "publisher": "示例科学网",
+      "section": "科学",
+      "title": "示例天文台发现新的系外行星候选体",
+      "url": "https://example.com/exoplanet",
+      "time": "2026-12-19T05:00:00+08:00",
+      "description": "研究团队确认一个位于宜居带边缘的行星候选体。"
+    },
+    {
+      "candidate_id": "c7",
+      "source": "示例社会新闻",
+      "publisher": "示例社会新闻",
+      "section": "社会",
+      "title": "示例城市启动冬季交通保障预案",
+      "url": "https://example.com/transport-plan",
+      "time": "2026-12-19T09:00:00+08:00",
+      "description": "示例城市交通部门发布冬季保障措施。"
+    },
+    {
+      "candidate_id": "c8",
+      "source": "示例无描述源",
+      "publisher": "示例无描述源",
+      "section": "社会",
+      "title": "资料不足的简短快讯",
+      "url": "https://example.com/short-brief",
+      "time": "2026-12-19T09:10:00+08:00",
+      "description": ""
+    },
+    {
+      "candidate_id": "c9",
+      "source": "示例国际台",
+      "publisher": "示例国际台",
+      "section": "国际",
+      "title": "示例地区气候会议达成新进展：设置适应基金工作组",
+      "url": "https://example.com/climate-meeting-update",
+      "time": "2026-12-19T09:30:00+08:00",
+      "description": "会议主席宣布成立适应基金工作组，关键新进展。"
+    }
+  ]
+}

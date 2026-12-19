@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>观止</title>
+  <meta name="description" content="观止 VANTAGE · 看到这里，就够了。A vantage point, not an algorithm." />
+  <link rel="stylesheet" href="./style.css?v=20261219f" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-row">
+      <a class="brand" href="./">观止</a>
+      <span class="brand-sub">VANTAGE</span>
+    </div>
+    <div class="slogan">看到这里，就够了。<span class="slogan-en">A vantage point, not an algorithm.</span></div>
+    <div class="dateline"><span id="issue-meta">加载中…</span></div>
+  </header>
+
+  <main id="app" class="page" aria-live="polite">
+    <div id="state" class="state">正在加载…</div>
+    <div id="demo-banner" class="demo-banner" hidden>演示数据</div>
+
+    <section id="tab-today" class="tab-panel" hidden>
+      <nav id="cat-nav" class="cat-nav" aria-label="分类"></nav>
+      <p id="intro" class="intro"></p>
+      <section id="hero" class="hero"></section>
+      <section id="stories" class="stories"></section>
+      <footer class="end">
+        <div class="end-title">本期到这里</div>
+        <div class="end-meta" id="end-meta"></div>
+        <button id="mark-read" class="btn-primary" type="button">标记本期已读</button>
+        <div id="corrections" class="corrections" hidden></div>
+      </footer>
+    </section>
+
+    <section id="tab-compare" class="tab-panel" hidden></section>
+    <section id="tab-deep" class="tab-panel" hidden></section>
+    <section id="tab-me" class="tab-panel" hidden></section>
+
+    <article id="reader" class="reader" hidden></article>
+  </main>
+
+  <nav id="bottom-nav" class="bottom-nav" aria-label="主导航">
+    <button type="button" class="nav-item" data-tab="today">今日</button>
+    <button type="button" class="nav-item" data-tab="compare">对照</button>
+    <button type="button" class="nav-item" data-tab="deep">深读</button>
+    <button type="button" class="nav-item" data-tab="me">我的</button>
+  </nav>
+
+  <script src="./app.js?v=20261219f"></script>
+</body>
+</html>

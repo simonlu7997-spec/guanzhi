@@ -1,0 +1,202 @@
+{
+  "sources": [
+    {
+      "name": "BBC 中文",
+      "url": "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml",
+      "publisher": "BBC",
+      "section": "世界"
+    },
+    {
+      "name": "TechCrunch",
+      "url": "https://techcrunch.com/feed/",
+      "publisher": "TechCrunch",
+      "section": "科技"
+    },
+    {
+      "name": "Hacker News",
+      "url": "https://hnrss.org/frontpage",
+      "publisher": "Hacker News",
+      "section": "科技"
+    },
+    {
+      "name": "少数派",
+      "url": "https://sspai.com/feed",
+      "publisher": "少数派",
+      "section": "科技"
+    },
+    {
+      "name": "FT中文网",
+      "url": "https://www.ftchinese.com/rss/news",
+      "publisher": "FT中文网",
+      "section": "财经"
+    },
+    {
+      "name": "BBC Sport",
+      "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+      "publisher": "BBC Sport",
+      "section": "体育"
+    },
+    {
+      "name": "BBC Science",
+      "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+      "publisher": "BBC",
+      "section": "科技"
+    },
+    {
+      "name": "BBC Culture",
+      "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml",
+      "publisher": "BBC",
+      "section": "娱乐"
+    },
+    {
+      "name": "Guardian Society",
+      "url": "https://www.theguardian.com/society/rss",
+      "publisher": "The Guardian",
+      "section": "社会"
+    },
+    {
+      "name": "Guardian Opinion",
+      "url": "https://www.theguardian.com/commentisfree/rss",
+      "publisher": "The Guardian",
+      "section": "观点"
+    },
+    {
+      "name": "Guardian China",
+      "url": "https://www.theguardian.com/world/china/rss",
+      "publisher": "The Guardian",
+      "section": "中国"
+    },
+    {
+      "name": "澎湃新闻",
+      "url": "https://m.thepaper.cn/channel/25950",
+      "publisher": "澎湃新闻",
+      "section": "中国",
+      "type": "thepaper"
+    },
+    {
+      "name": "财新网",
+      "url": "https://rsshub.rssforever.com/caixin/latest",
+      "publisher": "财新网",
+      "section": "财经"
+    },
+    {
+      "name": "爱范儿",
+      "url": "https://www.ifanr.com/feed",
+      "publisher": "爱范儿",
+      "section": "科技"
+    },
+    {
+      "name": "新华网",
+      "url": "https://www.news.cn/politics/",
+      "publisher": "新华网",
+      "section": "中国",
+      "type": "xinhua"
+    },
+    {
+      "name": "Al Jazeera",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml",
+      "publisher": "Al Jazeera",
+      "section": "世界"
+    },
+    {
+      "name": "Guardian World",
+      "url": "https://www.theguardian.com/world/rss",
+      "publisher": "The Guardian",
+      "section": "世界"
+    },
+    {
+      "name": "DW 中文",
+      "url": "https://rss.dw.com/rdf/rss-chi-all",
+      "publisher": "Deutsche Welle",
+      "section": "社会"
+    },
+    {
+      "name": "Guardian Business",
+      "url": "https://www.theguardian.com/business/rss",
+      "publisher": "The Guardian",
+      "section": "财经"
+    },
+    {
+      "name": "Project Syndicate",
+      "url": "https://www.project-syndicate.org/rss",
+      "publisher": "Project Syndicate",
+      "section": "观点"
+    },
+    {
+      "name": "澎湃·评论",
+      "url": "https://m.thepaper.cn/channel/-24",
+      "publisher": "澎湃新闻",
+      "section": "观点",
+      "type": "thepaper"
+    },
+    {
+      "name": "ESPN",
+      "url": "https://www.espn.com/espn/rss/news",
+      "publisher": "ESPN",
+      "section": "体育"
+    },
+    {
+      "name": "Guardian Sport",
+      "url": "https://www.theguardian.com/sport/rss",
+      "publisher": "The Guardian",
+      "section": "体育"
+    },
+    {
+      "name": "澎湃·体育",
+      "url": "https://m.thepaper.cn/channel/-21",
+      "publisher": "澎湃新闻",
+      "section": "体育",
+      "type": "thepaper"
+    },
+    {
+      "name": "Variety",
+      "url": "https://variety.com/feed/",
+      "publisher": "Variety",
+      "section": "娱乐"
+    },
+    {
+      "name": "Billboard",
+      "url": "https://www.billboard.com/feed/",
+      "publisher": "Billboard",
+      "section": "娱乐"
+    },
+    {
+      "name": "Guardian Culture",
+      "url": "https://www.theguardian.com/culture/rss",
+      "publisher": "The Guardian",
+      "section": "娱乐"
+    },
+    {
+      "name": "澎湃·生活",
+      "url": "https://m.thepaper.cn/channel/25953",
+      "publisher": "澎湃新闻",
+      "section": "社会",
+      "type": "thepaper"
+    }
+  ],
+  "settings": {
+    "timeoutSeconds": 12,
+    "maxCandidates": 900,
+    "windowHours": 24
+  },
+  "deep_sources": [
+    {
+      "name": "Guardian Long Read",
+      "url": "https://www.theguardian.com/news/series/the-long-read/rss",
+      "publisher": "The Guardian",
+      "section": "深读"
+    },
+    {
+      "name": "The New Yorker",
+      "url": "https://www.newyorker.com/feed/everything",
+      "publisher": "The New Yorker",
+      "section": "深读"
+    },
+    {
+      "name": "Aeon",
+      "url": "https://aeon.co/feed.rss",
+      "publisher": "Aeon",
+      "section": "深读"
+    }
+  ]
+}
