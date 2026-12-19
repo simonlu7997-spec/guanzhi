@@ -1258,6 +1258,11 @@ def recent_compare_history(date: str, keep_days: int = 14) -> tuple[set[str], li
         for story in (edition.get("stories") or []):
             if not story.get("comparison"):
                 continue
+            section = str(story.get("section") or "").strip()
+            section = SECTION_ALIASES.get(section, section)
+            if section in COMPARE_EXCLUDED_SECTIONS:
+                # 被排除的分类（体育/娱乐）不再进入对照模块，不参与跨天去重
+                continue
             title = str(story.get("title") or "")
             if title:
                 used_titles.append(title)
