@@ -1216,7 +1216,12 @@ def build_deep_reads(output: dict, config: dict, date: str, limit: int = 2) -> l
 
 
 def run(args) -> int:
-    date = args.date or today_str()
+    raw_date = str(args.date or today_str()).strip()
+    date_errors = publish.validate_date(raw_date)
+    if date_errors:
+        print("日期无效（需要 YYYY-MM-DD）：" + "；".join(date_errors))
+        return 2
+    date = raw_date
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
     # 清理上一次的成功标记：本轮若失败，发布脚本就不会误发旧草稿
