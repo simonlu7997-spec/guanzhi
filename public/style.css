@@ -248,7 +248,7 @@ body { padding-bottom: 64px; }
 }
 .cat-nav::-webkit-scrollbar { display: none; }
 .cat-btn {
-  flex: 0 0 auto; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+  flex: 0 0 auto; min-height: 44px; padding: 6px 14px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--card); color: var(--ink2);
   font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap;
 }
