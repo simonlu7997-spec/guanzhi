@@ -325,7 +325,7 @@ def materialize_assets(edition: dict) -> None:
         os.replace(tmp, target)
 
 
-def do_publish(path: Path, correction: str | None, bump_version: bool = False) -> int:
+def do_publish(path: Path, correction: str | None, bump_version: bool = False, auto: bool = False) -> int:
     try:
         draft = load_json(path)
     except Exception as exc:  # noqa: BLE001
@@ -378,8 +378,11 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False) -
                 print("内容未变化，复用现有版本：" + existing["path"])
                 return 0
             if not correction_note:
-                # 演示期 → 同期真实刊物：允许直接更新，无需更正说明
-                if not (prev_demo and not demo):
+                if auto:
+                    # 定时任务：由发布器在锁内决定是否记更正（只对内容变化生效）
+                    correction_note = "定时任务自动更新（" + date + "）"
+                elif not (prev_demo and not demo):
+                    # 演示期 → 同期真实刊物：允许直接更新，无需更正说明
                     print("发布失败：该日期已发布，修改已出刊内容必须提供 --correction 说明")
                     return 1
             if prev is not None:
@@ -455,6 +458,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pub.add_argument("path")
     p_pub.add_argument("--correction", default=None, help="修改已出刊内容时必填的更正说明")
     p_pub.add_argument("--bump-version", action="store_true", help="程序或页面布局有变更时才递增版本号（默认内容修订沿用原版本号）")
+    p_pub.add_argument("--auto", action="store_true", help="自动发布：内容变化时在锁内自动记录更正说明")
 
     args = parser.parse_args(argv)
     path = Path(args.path)
@@ -464,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
             path = candidate
     if args.command == "validate":
         return do_validate(path)
-    return do_publish(path, args.correction, bump_version=bool(getattr(args, "bump_version", False)))
+    return do_publish(path, args.correction, bump_version=bool(getattr(args, "bump_version", False)), auto=bool(getattr(args, "auto", False)))
 
 
 if __name__ == "__main__":

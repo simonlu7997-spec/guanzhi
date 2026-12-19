@@ -1045,6 +1045,11 @@ def run(args) -> int:
     date = args.date or today_str()
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
+    # 清理上一次的成功标记：本轮若失败，发布脚本就不会误发旧草稿
+    try:
+        (WORK_DIR / ("gen-ok-" + date + ".json")).unlink()
+    except FileNotFoundError:
+        pass
 
     if args.offline:
         candidates = load_offline_candidates()
@@ -1131,6 +1136,13 @@ def run(args) -> int:
 
     draft_path = DRAFTS_DIR / (date + ".json")
     publish.atomic_write_json(draft_path, output)
+    marker = {
+        "date": date,
+        "draft": str(draft_path.relative_to(ROOT)),
+        "sha256": hashlib.sha256(draft_path.read_bytes()).hexdigest(),
+        "finished_at": now().isoformat(),
+    }
+    publish.atomic_write_json(WORK_DIR / ("gen-ok-" + date + ".json"), marker)
     print("草稿已生成：" + str(draft_path))
     for index, story in enumerate(output["stories"]):
         urls = ", ".join(s["url"] for s in story["sources"])
