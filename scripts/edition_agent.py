@@ -962,20 +962,74 @@ def offline_select(candidates: list[dict], date: str) -> dict:
 
 
 
+
+def _parse_entry_time(value: str) -> dt.datetime | None:
+    """解析 RSS/Atom 条目时间（RFC 822 或 ISO 8601），失败返回 None。"""
+    v = (value or "").strip()
+    if not v:
+        return None
+    try:
+        from email.utils import parsedate_to_datetime
+
+        d = parsedate_to_datetime(v)
+        if d is not None:
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=dt.timezone.utc)
+            return d
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        d = dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=TZ)
+        return d
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def collect_online() -> tuple[list[dict], list[dict]]:
     config = publish.load_json(CONFIG_PATH)
     settings = config.get("settings") or {}
     timeout = float(settings.get("timeoutSeconds", 12))
     max_candidates = int(settings.get("maxCandidates", 80))
+    window_hours = float(settings.get("windowHours", 24) or 24)
     sources = config.get("sources") or []
     statuses: list[dict] = []
-    candidates: list[dict] = []
     seen_url: set[str] = set()
     seen_title: set[str] = set()
+
+    cutoff = now() - dt.timedelta(hours=window_hours)
+    latest = now() + dt.timedelta(hours=2)  # 容忍少量时钟偏差
+    per_source: list[list[dict]] = []
+
     for source in sources:
         items, error = fetch_source(source, timeout)
-        statuses.append({"source": source.get("name"), "ok": error is None, "items": len(items), "error": error})
+        kept: list[dict] = []
         for item in items:
+            t = _parse_entry_time(item.get("time", ""))
+            if t is None or t < cutoff or t > latest:
+                continue
+            kept.append(item)
+        statuses.append({
+            "source": source.get("name"),
+            "ok": error is None,
+            "items": len(items),
+            "in_window": len(kept),
+            "error": error,
+        })
+        per_source.append(kept)
+
+    # 全局配额：各信源轮流取（round-robin），避免靠前的信源占满候选池
+    cursors = [0] * len(per_source)
+    candidates: list[dict] = []
+    while len(candidates) < max_candidates:
+        progressed = False
+        for si, items in enumerate(per_source):
+            if cursors[si] >= len(items):
+                continue
+            item = items[cursors[si]]
+            cursors[si] += 1
+            progressed = True
             nu = normalize_url(item.get("url", ""))
             nt = normalize_text(item.get("title", ""))
             if (nu and nu in seen_url) or (nt and nt in seen_title):
@@ -987,7 +1041,7 @@ def collect_online() -> tuple[list[dict], list[dict]]:
             candidates.append(item)
             if len(candidates) >= max_candidates:
                 break
-        if len(candidates) >= max_candidates:
+        if not progressed:
             break
     return candidates, statuses
 
