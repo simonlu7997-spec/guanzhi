@@ -249,13 +249,26 @@ def content_view(edition: dict) -> dict:
 
 
 def load_index() -> dict:
-    if INDEX_PATH.exists():
-        data = load_json(INDEX_PATH)
-        editions = data.get("editions")
-        if not isinstance(editions, list):
-            editions = []
-        return {"editions": editions}
-    return {"editions": []}
+    """读取索引。只有文件不存在时才初始化空索引；内容损坏则抛错，绝不静默清空往期。"""
+    if not INDEX_PATH.exists():
+        return {"editions": []}
+    data = load_json(INDEX_PATH)
+    if not isinstance(data, dict):
+        raise ValidationError(["index.json 顶层必须是 JSON 对象"])
+    editions = data.get("editions")
+    if not isinstance(editions, list):
+        raise ValidationError(["index.json 缺少 editions 数组"])
+    for i, item in enumerate(editions):
+        where = "index.json editions[" + str(i) + "]"
+        if not isinstance(item, dict):
+            raise ValidationError([where + " 必须是对象"])
+        if not isinstance(item.get("date"), str) or not item.get("date").strip():
+            raise ValidationError([where + " 缺少 date"])
+        if not isinstance(item.get("path"), str) or not item.get("path").strip():
+            raise ValidationError([where + " 缺少 path"])
+        if not isinstance(item.get("version"), int) or item.get("version") < 1:
+            raise ValidationError([where + " version 必须为正整数"])
+    return {"editions": editions}
 
 
 def now_iso() -> str:
@@ -332,13 +345,17 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False) -
 
     with LOCK_PATH.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        index = load_index()
+        try:
+            index = load_index()
+        except Exception as exc:  # noqa: BLE001
+            print("发布失败：索引文件损坏，已中止（未修改任何内容）：" + str(exc)[:200])
+            return 1
         entries = index["editions"]
         existing = next((item for item in entries if item.get("date") == date), None)
 
         edition_no = draft.get("edition_no")
         if existing is None:
-            max_no = max((int(item.get("edition_no", 0)) for item in entries), default=0)
+            max_no = max((int(item.get("edition_no") or 0) for item in entries), default=0)
             version = 1
             if not isinstance(edition_no, int) or edition_no < 1:
                 edition_no = max_no + 1
