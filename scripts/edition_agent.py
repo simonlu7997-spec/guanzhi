@@ -91,9 +91,30 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
 _SAFE_OPENER = urllib.request.build_opener(_SafeRedirectHandler())
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """带凭据的 API 请求禁止跟随重定向，避免 Authorization 头被转发到其它主机。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(newurl, code, "redirect blocked for API request", headers, fp)
+
+
+_API_OPENER = urllib.request.build_opener(_NoRedirectHandler())
+
+
 def _urlopen(request, timeout: float):
     _ensure_public_url(request.full_url)
     return _SAFE_OPENER.open(request, timeout=timeout)
+
+
+def _api_base_url(config: dict) -> str:
+    """校验模型 API 地址：必须 https 且为公网主机（密钥不随 HTTP 明文或重定向发往他处）。"""
+    base = str(config.get("base_url") or "").rstrip("/")
+    parts = urllib.parse.urlsplit(base)
+    if parts.scheme != "https" or not parts.hostname:
+        raise ValueError("LLM base_url 必须是 https 地址: " + base)
+    if not _is_public_host(parts.hostname):
+        raise ValueError("LLM base_url 主机不是公网地址: " + parts.hostname)
+    return base
 
 
 def now() -> dt.datetime:
@@ -322,7 +343,7 @@ def default_model_config() -> dict:
 
 
 def call_llm(prompt: str, config: dict) -> str:
-    url = config["base_url"] + "/chat/completions"
+    url = _api_base_url(config) + "/chat/completions"
     body = {
         "model": config["model"],
         "messages": [
@@ -340,7 +361,7 @@ def call_llm(prompt: str, config: dict) -> str:
     last_exc: Exception | None = None
     for attempt in range(4):
         try:
-            with _urlopen(request, timeout=120) as response:
+            with _API_OPENER.open(request, timeout=120) as response:
                 data = json.loads(response.read().decode("utf-8"))
             return data["choices"][0]["message"]["content"]
         except urllib.error.HTTPError as exc:
@@ -435,7 +456,7 @@ def translate_article(title: str, paragraphs: list[str], config: dict) -> list[s
         "只翻译新闻正文：忽略导航、广告、订阅提示、图片来源说明、相关推荐、版权声明等非正文内容，遇到这些直接跳过。"
         "专有名词首次出现时可保留英文括注。只返回 JSON：{\"paragraphs\": [\"段落1\", \"段落2\"]}\n\n" + payload
     )
-    url = config["base_url"] + "/chat/completions"
+    url = _api_base_url(config) + "/chat/completions"
     body = {
         "model": config["model"],
         "messages": [
@@ -449,7 +470,7 @@ def translate_article(title: str, paragraphs: list[str], config: dict) -> list[s
     last_exc: Exception | None = None
     for attempt in range(4):
         try:
-            with _urlopen(request, timeout=180) as response:
+            with _API_OPENER.open(request, timeout=180) as response:
                 data = json.loads(response.read().decode("utf-8"))
             break
         except urllib.error.HTTPError as exc:
