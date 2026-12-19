@@ -225,6 +225,43 @@ class TestPublishBehaviour(PublishSandbox):
         self.assertEqual(entry["version"], 3)
 
 
+class TestComparePolicy(unittest.TestCase):
+    def _story(self, sid, section, title, url):
+        return {
+            "id": sid,
+            "section": section,
+            "title": title,
+            "sources": [{"id": "a", "name": "src", "url": url}],
+            "comparison": [{"point": "p", "assessment": "一致", "evidence": []}],
+        }
+
+    def test_excludes_sports_culture_caps_eight_and_dedupes(self):
+        stories = [
+            self._story("s1", "体育", "体育稿", "https://e.org/sport"),
+            self._story("s2", "娱乐", "娱乐稿", "https://e.org/ent"),
+            self._story("s3", "世界", "世界稿一", "https://e.org/w1"),
+            self._story("s4", "世界", "世界稿一（重复事件）", "https://e.org/w1-dup"),
+        ]
+        distinct_titles = ["天气预报", "火星探测", "新能源汽车", "港口建设", "高校招生", "粮食丰收", "铁路开工", "体育场馆"]
+        for i, title in enumerate(distinct_titles, start=5):
+            stories.append(self._story("s" + str(i), "中国", title, "https://e.org/c" + str(i)))
+        out = {"stories": stories}
+        with mock.patch.object(agent, "recent_compare_history", return_value=(set(), [])):
+            kept = agent.apply_compare_policy(out, "2026-12-20")
+        self.assertEqual(kept, 8)
+        with_cmp = [s for s in out["stories"] if s.get("comparison")]
+        self.assertEqual(len(with_cmp), 8)
+        self.assertTrue(all(s["section"] in ("世界", "中国") for s in with_cmp))
+        self.assertFalse(any(s["id"] == "s4" for s in with_cmp))
+
+    def test_history_dedupes_by_url(self):
+        stories = [self._story("s1", "世界", "新标题", "https://e.org/w1")]
+        out = {"stories": stories}
+        with mock.patch.object(agent, "recent_compare_history", return_value=({agent._deep_url_key("https://e.org/w1")}, [])):
+            self.assertEqual(agent.apply_compare_policy(out, "2026-12-20"), 0)
+        self.assertNotIn("comparison", out["stories"][0])
+
+
 class TestRunValidation(unittest.TestCase):
     def test_invalid_date_rejected(self):
         class Args:
