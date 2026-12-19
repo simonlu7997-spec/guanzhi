@@ -25,13 +25,18 @@ INDEX_PATH = DATA_DIR / "index.json"
 LOCK_PATH = ROOT / ".publish.lock"
 BACKUP_DIR = ROOT / "work" / "editions-backup"
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import schema  # noqa: E402
+
 TZ = dt.timezone(dt.timedelta(hours=8))
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-ALLOWED_ASSESSMENTS = {"一致", "仅一家提及", "有冲突", "待核实"}
-MAX_STORIES = 96  # 8 个分类 × 每类 12 条
-MAX_PER_CATEGORY = 12
-MAX_RECOMMENDED = 12
-ALLOWED_SECTIONS = ["世界", "中国", "财经", "科技", "社会", "观点", "体育", "娱乐"]
+ALLOWED_ASSESSMENTS = schema.ALLOWED_ASSESSMENTS
+MAX_STORIES = schema.MAX_STORIES
+MAX_PER_CATEGORY = schema.MAX_PER_CATEGORY
+MAX_RECOMMENDED = schema.MAX_RECOMMENDED
+ALLOWED_SECTIONS = list(schema.ALL_CATEGORIES)
 URL_RE = re.compile(r"^https?://", re.I)
 
 REQUIRED_STORY_STR = ("id", "section", "title", "summary", "why_it_matters")
@@ -447,6 +452,13 @@ def do_publish(path: Path, correction: str | None, bump_version: bool = False, a
         try:
             atomic_write_json(target_path, payload)
             atomic_write_json(INDEX_PATH, {"editions": new_entries})
+            atomic_write_json(DATA_DIR / "contract.json", {
+                "categories": list(schema.ALL_CATEGORIES),
+                "max_per_category": schema.MAX_PER_CATEGORY,
+                "max_stories": schema.MAX_STORIES,
+                "max_recommended": schema.MAX_RECOMMENDED,
+                "assessments": sorted(schema.ALLOWED_ASSESSMENTS),
+            })
         except Exception:
             if backup_path is not None and backup_path.exists():
                 os.replace(backup_path, target_path)

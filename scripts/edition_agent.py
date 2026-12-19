@@ -37,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import publish  # noqa: E402
+import schema  # noqa: E402
 
 CONFIG_PATH = ROOT / "config" / "sources.json"
 FIXTURE_PATH = ROOT / "fixtures" / "candidates_sample.json"
@@ -48,10 +49,10 @@ TZ = dt.timezone(dt.timedelta(hours=8))
 UA = "DingpanBot/1.0 (+personal reading)"
 SECTION_FALLBACK = "世界"
 SECTION_ALIASES = {"国际": "世界", "文化": "娱乐", "科学": "科技", "综合": "世界"}
-DEFAULT_LIMIT = 12  # 每个分类每天最多条数
-DEFAULT_RECOMMEND = 12  # 推荐页每天最多条数
-CATEGORY_LIMIT = 12
-ALL_CATEGORIES = ["世界", "中国", "财经", "科技", "社会", "观点", "体育", "娱乐"]
+DEFAULT_LIMIT = schema.CATEGORY_LIMIT  # 每个分类每天最多条数
+DEFAULT_RECOMMEND = schema.MAX_RECOMMENDED  # 推荐页每天最多条数
+CATEGORY_LIMIT = schema.CATEGORY_LIMIT
+ALL_CATEGORIES = schema.ALL_CATEGORIES
 
 
 def _is_public_host(host: str) -> bool:
@@ -953,35 +954,6 @@ def to_edition(model_output: dict, candidates: list[dict], date: str, demo: bool
         "recommended": rec_ids[:rec_limit],
         "corrections": [],
     }
-
-def ensure_category_coverage(output: dict, candidates: list[dict], config: dict, date: str, limit: int = DEFAULT_LIMIT) -> None:
-    """模型没覆盖到的分类，用该分类的候选再补一次。"""
-    stories = output.get("stories") or []
-    present = {s.get("section") for s in stories}
-    missing = [c for c in ALL_CATEGORIES if c not in present]
-    if not missing:
-        return
-    subset = [c for c in candidates if SECTION_ALIASES.get(c.get("section"), c.get("section")) in missing]
-    if not subset:
-        print("分类补齐：无候选，跳过 " + ",".join(missing))
-        return
-    try:
-        parsed = extract_json(call_llm(build_prompt(subset, 1, 0), config))
-        extra = to_edition(parsed, subset, date, demo=False, limit=1, recommend_limit=0)
-    except Exception as exc:  # noqa: BLE001
-        print("分类补齐失败：" + str(exc)[:120])
-        return
-    per_cat = max(1, min(CATEGORY_LIMIT, int(limit)))
-    total_cap = per_cat * len(ALL_CATEGORIES)
-    for cat in missing:
-        story = next((x for x in extra.get("stories", []) if x.get("section") == cat), None)
-        if not story:
-            continue
-        if len(stories) >= total_cap:
-            break
-        stories.append(story)
-    output["stories"] = stories
-    print("分类补齐后：" + ",".join(s.get("section", "") for s in stories))
 
 def _norm_title(s: str) -> str:
     return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", (s or "").lower())

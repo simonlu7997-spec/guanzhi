@@ -785,5 +785,14 @@
 
   window.addEventListener('popstate', function () { load(); });
 
-  load(null);
+  // 数据契约（分类等）由发布端生成，前端优先使用；缺失时回退内置默认值
+  fetchJson('data/contract.json?t=' + Date.now())
+    .then(function (contract) {
+      if (contract && Array.isArray(contract.categories) && contract.categories.length) {
+        ALL_CATEGORIES = contract.categories.slice();
+        if (ALL_CATEGORIES.indexOf(activeCat) === -1) activeCat = RECOMMEND_TAB;
+      }
+    })
+    .catch(function () { /* 回退内置分类 */ })
+    .then(function () { load(null); });
 })();

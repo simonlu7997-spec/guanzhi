@@ -1,7 +1,7 @@
 #!/bin/bash
 # 观止 每天 06:00 自动发布当天草稿
 set -u
-PROJECT="/Users/luhao/.openclaw/workspace/projects/dingpan"
+PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT" || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
