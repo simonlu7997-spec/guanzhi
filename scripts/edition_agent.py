@@ -1171,6 +1171,55 @@ def load_offline_candidates() -> list[dict]:
 
 
 
+def _deep_url_key(url: str) -> str:
+    """URL 归一化（去协议/查询串/尾斜杠，忽略大小写），用于跨天深读去重。"""
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    parts = urllib.parse.urlsplit(raw)
+    return (parts.netloc.lower() + parts.path.rstrip("/")).lower()
+
+
+def recent_deep_history(date: str, keep_days: int = 14) -> tuple[set[str], list[str]]:
+    """收集最近 keep_days 天已发布深读的 URL 与标题，避免同一篇长文连续上榜。"""
+    used_urls: set[str] = set()
+    used_titles: list[str] = []
+    try:
+        today = dt.date.fromisoformat(date)
+    except ValueError:
+        return used_urls, used_titles
+    try:
+        index = publish.load_index()
+    except Exception:  # noqa: BLE001
+        return used_urls, used_titles
+    for entry in (index.get("editions") or []):
+        day = str(entry.get("date") or "")
+        if not day or day == date:
+            continue
+        try:
+            delta = (today - dt.date.fromisoformat(day)).days
+        except ValueError:
+            continue
+        if delta <= 0 or delta > keep_days:
+            continue
+        path = publish.DATA_DIR / str(entry.get("path") or "")
+        if not path.exists():
+            continue
+        try:
+            edition = publish.load_json(path)
+        except Exception:  # noqa: BLE001
+            continue
+        for story in (edition.get("deep_reads") or []):
+            title = str(story.get("title") or "")
+            if title:
+                used_titles.append(title)
+            for src in (story.get("sources") or []):
+                key = _deep_url_key(str(src.get("url") or ""))
+                if key:
+                    used_urls.add(key)
+    return used_urls, used_titles
+
+
 def build_deep_reads(output: dict, config: dict, date: str, limit: int = 2) -> list[dict]:
     """从长文/杂志来源挑选深读（与当日新闻不重复），并抓原文翻译配图。"""
     conf = publish.load_json(CONFIG_PATH)
@@ -1183,19 +1232,31 @@ def build_deep_reads(output: dict, config: dict, date: str, limit: int = 2) -> l
         print("深读源 " + str(src.get("name")) + " items=" + str(len(items)) + ("" if err is None else " err=" + str(err)[:60]))
         cands.extend(items)
     main_titles = [s.get("title", "") for s in (output.get("stories") or [])]
+    used_urls, used_titles = recent_deep_history(date)
     def overlap(t: str) -> bool:
         return any(titles_similar(t, m) for m in main_titles)
-    cands = [c for c in cands if not overlap(c.get("title", "")) and len(c.get("description") or "") > 30][:40]
+    def seen_before(c: dict) -> bool:
+        key = _deep_url_key(str(c.get("url") or ""))
+        if key and key in used_urls:
+            return True
+        return any(titles_similar(str(c.get("title") or ""), u) for u in used_titles)
+    cands = [c for c in cands if not overlap(c.get("title", "")) and not seen_before(c) and len(c.get("description") or "") > 30][:40]
     if not cands:
         print("深读：无候选")
         return []
     slim = [
-        {"candidate_id": c["candidate_id"], "source": c["source"], "title": c["title"], "description": c["description"]}
+        {
+            "candidate_id": c["candidate_id"],
+            "source": c["source"],
+            "title": c["title"],
+            "time": c.get("time") or "",
+            "description": c["description"],
+        }
         for c in cands
     ]
     prompt = (
-        "以下是长文/深度报道候选（JSON 数组）。请从中挑选 " + str(limit) + " 篇最适合做今天「深读」的长文，"
-        "与当日新闻不重复。每条给中文标题、一句事实摘要、一句为什么值得深读。只返回 JSON："
+        "以下是长文/深度报道候选（JSON 数组，time 为发布时间）。请从中挑选 " + str(limit) + " 篇最适合做今天「深读」的长文，"
+        "与当日新闻不重复，并优先选择 time 较新的文章。每条给中文标题、一句事实摘要、一句为什么值得深读。只返回 JSON："
         '{"stories": [{"candidate_ids": ["id"], "section": "深读", "title": "...", "summary": "...", "why_it_matters": "..."}]}。\\n'
         + json.dumps(slim, ensure_ascii=False)
     )
