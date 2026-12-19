@@ -19,9 +19,11 @@ import argparse
 import datetime as dt
 import hashlib
 import html
+import ipaddress
 import json
 import os
 import re
+import socket
 import sys
 import urllib.error
 import urllib.parse
@@ -48,6 +50,50 @@ DEFAULT_LIMIT = 12  # 每个分类每天最多条数
 DEFAULT_RECOMMEND = 12  # 推荐页每天最多条数
 CATEGORY_LIMIT = 12
 ALL_CATEGORIES = ["世界", "中国", "财经", "科技", "社会", "观点", "体育", "娱乐"]
+
+
+def _is_public_host(host: str) -> bool:
+    """只允许解析到公网地址的主机；拒绝本机/内网/保留地址（防 SSRF）。"""
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        ip = str(info[4][0]).split("%", 1)[0]
+        try:
+            addr = ipaddress.ip_address(ip)
+        except ValueError:
+            return False
+        if not addr.is_global:
+            return False
+    return True
+
+
+def _ensure_public_url(url: str) -> str:
+    parts = urllib.parse.urlsplit(url)
+    scheme = (parts.scheme or "").lower()
+    if scheme not in ("http", "https"):
+        raise ValueError("blocked scheme: " + str(parts.scheme))
+    host = parts.hostname
+    if not host or not _is_public_host(host):
+        raise ValueError("blocked non-public host: " + str(host))
+    return url
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _ensure_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_SAFE_OPENER = urllib.request.build_opener(_SafeRedirectHandler())
+
+
+def _urlopen(request, timeout: float):
+    _ensure_public_url(request.full_url)
+    return _SAFE_OPENER.open(request, timeout=timeout)
 
 
 def now() -> dt.datetime:
@@ -143,7 +189,7 @@ def fetch_thepaper(source: dict, timeout: float) -> tuple[list[dict], str | None
     url = source.get("url") or "https://m.thepaper.cn/channel/25950"
     request = urllib.request.Request(url, headers={"User-Agent": MOBILE_UA})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _urlopen(request, timeout=timeout) as response:
             page = response.read(2_000_000).decode("utf-8", "ignore")
     except Exception as exc:  # noqa: BLE001
         return [], str(exc)
@@ -185,7 +231,7 @@ def fetch_xinhua(source: dict, timeout: float) -> tuple[list[dict], str | None]:
     url = source.get("url") or "https://www.news.cn/politics/"
     request = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _urlopen(request, timeout=timeout) as response:
             page = response.read(2_000_000).decode("utf-8", "ignore")
     except Exception as exc:  # noqa: BLE001
         return [], str(exc)
@@ -221,7 +267,7 @@ def _fetch_source_once(source: dict, timeout: float) -> tuple[list[dict], str | 
         return [], "缺少 url"
     request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _urlopen(request, timeout=timeout) as response:
             raw = response.read(2_000_000)
     except Exception as exc:  # noqa: BLE001
         return [], str(exc)
@@ -294,7 +340,7 @@ def call_llm(prompt: str, config: dict) -> str:
     last_exc: Exception | None = None
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(request, timeout=120) as response:
+            with _urlopen(request, timeout=120) as response:
                 data = json.loads(response.read().decode("utf-8"))
             return data["choices"][0]["message"]["content"]
         except urllib.error.HTTPError as exc:
@@ -340,7 +386,7 @@ def fetch_html(url: str, timeout: float = 15) -> str:
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
         },
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with _urlopen(request, timeout=timeout) as response:
         raw = response.read(1_500_000)
     return raw.decode("utf-8", "ignore")
 
@@ -403,7 +449,7 @@ def translate_article(title: str, paragraphs: list[str], config: dict) -> list[s
     last_exc: Exception | None = None
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(request, timeout=180) as response:
+            with _urlopen(request, timeout=180) as response:
                 data = json.loads(response.read().decode("utf-8"))
             break
         except urllib.error.HTTPError as exc:
@@ -430,7 +476,7 @@ def translate_article(title: str, paragraphs: list[str], config: dict) -> list[s
 def download_asset(url: str, target: Path, timeout: float = 20) -> bool:
     try:
         request = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _urlopen(request, timeout=timeout) as response:
             raw = response.read(3_000_000)
         if len(raw) < 2000:
             return False
