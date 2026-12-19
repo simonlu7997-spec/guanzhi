@@ -22,6 +22,7 @@ import html
 import ipaddress
 import json
 import os
+import random
 import re
 import socket
 import sys
@@ -338,6 +339,64 @@ def _fetch_source_once(source: dict, timeout: float) -> tuple[list[dict], str | 
     return out, None
 
 
+
+_RETRYABLE_HTTP = (429, 500, 502, 503, 504)
+
+
+def _retry_after_seconds(exc) -> float | None:
+    try:
+        headers = getattr(exc, "headers", None)
+        raw = headers.get("Retry-After") if headers is not None else None
+    except Exception:  # noqa: BLE001
+        raw = None
+    if not raw:
+        return None
+    try:
+        return max(0.0, float(raw))
+    except (TypeError, ValueError):
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+
+        when = parsedate_to_datetime(str(raw))
+        if when is None:
+            return None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=dt.timezone.utc)
+        return max(0.0, (when - dt.datetime.now(dt.timezone.utc)).total_seconds())
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _retry_delay(exc, attempt: int, base: float, cap: float = 60.0) -> float | None:
+    """可重试的错误返回等待秒数（尊重 Retry-After、指数退避加抖动）；不可重试返回 None。"""
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code not in _RETRYABLE_HTTP:
+            return None
+        wait = _retry_after_seconds(exc)
+        if wait is None:
+            wait = base * (2 ** attempt)
+    elif isinstance(exc, (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError, OSError)):
+        wait = base * (2 ** attempt)
+    else:
+        return None
+    wait = min(cap, max(0.0, wait))
+    return wait * random.uniform(0.8, 1.2)
+
+
+def _is_transient_source_error(err: str) -> bool:
+    text = str(err or "")
+    low = text.lower()
+    if "解析" in text or "未找到" in text:
+        return False
+    if "http error 4" in low and "429" not in text:
+        return False
+    for marker in ("timed out", "timeout", "urlopen error", "connection", "429", "500", "502", "503", "504", "temporarily", "reset"):
+        if marker in low:
+            return True
+    return False
+
+
 def fetch_source(source: dict, timeout: float) -> tuple[list[dict], str | None]:
     """抓取单个信源；失败（超时/网络/解析 0 条）自动重试，默认最多 3 次。"""
     attempts = max(1, int(source.get("retries") or 3))
@@ -350,8 +409,10 @@ def fetch_source(source: dict, timeout: float) -> tuple[list[dict], str | None]:
         if err is None:
             return items, None
         last = (items, err)
-        if i < attempts - 1:
-            time.sleep(1.5 * (i + 1))
+        if i < attempts - 1 and _is_transient_source_error(err):
+            time.sleep(min(30.0, 1.5 * (i + 1)) * random.uniform(0.8, 1.2))
+            continue
+        break
     return last
 
 
@@ -385,12 +446,14 @@ def call_llm(prompt: str, config: dict) -> str:
             with _API_OPENER.open(request, timeout=120) as response:
                 data = json.loads(response.read().decode("utf-8"))
             return data["choices"][0]["message"]["content"]
-        except urllib.error.HTTPError as exc:
+        except Exception as exc:  # noqa: BLE001
             last_exc = exc
-            if exc.code in (429, 500, 502, 503, 504):
-                time.sleep(6 * (attempt + 1))
-                continue
-            raise
+            if attempt == 3:
+                break
+            delay = _retry_delay(exc, attempt, 6)
+            if delay is None:
+                raise
+            time.sleep(delay)
     raise last_exc  # type: ignore[misc]
 
 
@@ -489,18 +552,21 @@ def translate_article(title: str, paragraphs: list[str], config: dict) -> list[s
     }
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": "Bearer " + config["api_key"]})
     last_exc: Exception | None = None
+    data = None
     for attempt in range(4):
         try:
             with _API_OPENER.open(request, timeout=180) as response:
                 data = json.loads(response.read().decode("utf-8"))
             break
-        except urllib.error.HTTPError as exc:
+        except Exception as exc:  # noqa: BLE001
             last_exc = exc
-            if exc.code in (429, 500, 502, 503, 504):
-                time.sleep(8 * (attempt + 1))
-                continue
-            raise
-    else:
+            if attempt == 3:
+                break
+            delay = _retry_delay(exc, attempt, 8)
+            if delay is None:
+                raise
+            time.sleep(delay)
+    if data is None:
         raise last_exc  # type: ignore[misc]
     text = data["choices"][0]["message"]["content"]
     try:
