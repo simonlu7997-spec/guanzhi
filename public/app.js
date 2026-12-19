@@ -31,6 +31,7 @@
   var latestIndex = null;
   var activeTab = 'today';
   var readerStoryId = null;
+  var loadToken = 0;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -71,6 +72,8 @@
     stateEl.textContent = text;
     stateEl.hidden = false;
     ['today', 'compare', 'deep', 'me'].forEach(function (k) { tabEls[k].hidden = true; });
+    readerEl.hidden = true;
+    readerStoryId = null;
   }
 
   function fetchJson(url) {
@@ -493,7 +496,7 @@
 
   /* ---------- 阅读器 ---------- */
 
-  function openReader(storyId) {
+  function openReader(storyId, opts) {
     var edition = currentEdition;
     if (!edition) return;
     var allStories = (edition.stories || []).concat(Array.isArray(edition.deep_reads) ? edition.deep_reads : []);
@@ -563,7 +566,9 @@
     readerEl.appendChild(renderSourceNote(story));
 
     readerEl.scrollIntoView({ block: 'start' });
-    try { window.history.pushState({ story: storyId }, '', buildUrl({ story: storyId })); } catch (e) { /* ignore */ }
+    if (!opts || opts.pushState !== false) {
+      try { window.history.pushState({ story: storyId }, '', buildUrl({ story: storyId })); } catch (e) { /* ignore */ }
+    }
   }
 
   function closeReader() {
@@ -652,11 +657,10 @@
     renderDeep(edition);
     renderMe();
     showTab(activeTab);
+    readerEl.hidden = true;
+    readerStoryId = null;
     if (p.story) {
-      openReader(p.story);
-    } else {
-      readerEl.hidden = true;
-      // 如果 story 不存在，保持列表页
+      openReader(p.story, { pushState: false });
     }
   }
 
@@ -668,9 +672,11 @@
   function load(forcedDate) {
     var params = getParams();
     var requestedDate = forcedDate || params.date;
+    var myToken = ++loadToken;
     if (!latestIndex) showState('正在加载…');
     fetchJson('data/index.json?t=' + Date.now())
       .then(function (index) {
+        if (myToken !== loadToken) return null;
         latestIndex = index;
         var editions = Array.isArray(index.editions) ? index.editions.slice().sort(function (a, b) {
           return String(b.date).localeCompare(String(a.date));
@@ -685,12 +691,14 @@
           target = real || editions[0];
         }
         return fetchJson('data/' + target.path + '?t=' + Date.now()).then(function (edition) {
+          if (myToken !== loadToken) return;
           edition.date = edition.date || target.date;
           edition.edition_no = edition.edition_no || target.edition_no;
           renderEdition(edition);
         });
       })
       .catch(function (err) {
+        if (myToken !== loadToken) return;
         showState('数据加载失败，请稍后刷新重试');
         if (window.console) console.error(err);
       });
