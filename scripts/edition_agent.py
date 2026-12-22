@@ -447,6 +447,7 @@ def call_llm(prompt: str, config: dict) -> str:
             {"role": "user", "content": prompt},
         ],
         "temperature": 0.2,
+        "max_tokens": 16384,
         "response_format": {"type": "json_object"},
     }
     request = urllib.request.Request(
@@ -641,9 +642,11 @@ def enrich_story(story: dict, config: dict, date: str, assets_dir: Path, idx: in
         html_text = fetch_html(url)
         paragraphs, og_image = extract_article(html_text)
         if paragraphs:
-            story["body"] = translate_article(story.get("title", ""), paragraphs, config)
-            if len(paragraphs) > 12:
-                story["body_truncated"] = True
+            translated = translate_article(story.get("title", ""), paragraphs, config)
+            if translated:
+                story["body"] = translated
+                if len(paragraphs) > 12:
+                    story["body_truncated"] = True
         if og_image and og_image.startswith("http"):
             name = download_staged_asset(og_image)
             if name:
@@ -1420,10 +1423,17 @@ def run(args) -> int:
             if not subset:
                 print("分类无候选：" + cat)
                 continue
-            try:
-                parsed = extract_json(call_llm(build_category_prompt(subset, cat, limit), config))
-            except Exception as exc:  # noqa: BLE001
-                print("分类选题失败 " + cat + "：" + str(exc)[:120])
+            parsed = None
+            last_exc: Exception | None = None
+            for attempt in range(3):
+                try:
+                    parsed = extract_json(call_llm(build_category_prompt(subset, cat, limit), config))
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    last_exc = exc
+                    print("分类选题第 " + str(attempt + 1) + " 次失败 " + cat + "：" + str(exc)[:120])
+            if parsed is None:
+                print("分类选题失败 " + cat + "：" + str(last_exc)[:120])
                 continue
             if not intro_text and isinstance(parsed, dict):
                 intro_text = str(parsed.get("intro") or "").strip()
