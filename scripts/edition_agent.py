@@ -713,8 +713,8 @@ def build_category_prompt(candidates: list[dict], category: str, limit: int = DE
     ]
     return (
         "以下是今天的【" + category + "】分类候选新闻素材（JSON 数组）。请只挑这个分类的稿件：\n"
-        "0) 分类（section）只能填「" + category + "」。最多 " + str(limit) + " 条；没有合格素材就少选或返回空数组。\n"
-        "   来源要多样：同一来源（source 字段）在该分类内最多选 " + str(max(1, limit // 3)) + " 条，尽量覆盖不同来源；\n"
+        "0) 分类（section）只能填「" + category + "」。请选满 " + str(limit) + " 条（合格素材不足 " + str(limit) + " 条时才少选或返回空数组）；每条对应一个不同事件。\n"
+        "   来源尽量多样：优先覆盖不同来源（source 字段），但为了选满 " + str(limit) + " 条，可以用同一来源的稿件补足；\n"
         "1) 识别同一事件（转载/同题合并为一条）；\n"
         "2) 按事实证据充分程度、影响范围、时效挑选；素材不支持的具体数字、引语省略；\n"
         "3) 每条给中文标题、一句事实摘要、一句为什么重要；\n"
@@ -917,7 +917,21 @@ def to_edition(model_output: dict, candidates: list[dict], date: str, demo: bool
         selected.append(entry)
         if want:
             flagged.append(entry["id"])
-    # 被延后的稿件不再回填：来源多样性优先于凑满条数。
+    # 每类每天 12 条（per_cat）：先按来源多样性挑，仍不足 per_cat 时用被延后的同源稿件补足。
+    for entry, want in deferred_diversity:
+        if len(selected) >= total_cap:
+            break
+        section = entry.get("section") or SECTION_FALLBACK
+        if section_counts.get(section, 0) >= per_cat:
+            continue
+        section_counts[section] = section_counts.get(section, 0) + 1
+        src_name = (entry.get("sources") or [{}])[0].get("name") or ""
+        if src_name:
+            key = (section, src_name)
+            section_source_counts[key] = section_source_counts.get(key, 0) + 1
+        selected.append(entry)
+        if want:
+            flagged.append(entry["id"])
 
     # 推荐页：模型标记的优先，不足时按分类轮转补齐。
     rec_ids: list[str] = []

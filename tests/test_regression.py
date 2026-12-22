@@ -140,6 +140,20 @@ class TestToEdition(unittest.TestCase):
             {"candidate_id": "c2", "source": "S2", "publisher": "P2", "section": "世界", "title": "T2", "url": "", "time": "", "description": ""},
         ]
 
+    def test_section_backfills_to_limit_with_same_source(self):
+        cands = [
+            {"candidate_id": "c" + str(i), "source": "S1", "publisher": "P1", "section": "世界",
+             "title": "T" + str(i), "url": "https://e.org/" + str(i), "time": "", "description": ""}
+            for i in range(12)
+        ]
+        stories = [
+            {"candidate_ids": ["c" + str(i)], "section": "世界", "title": "t" + str(i),
+             "summary": "s", "why_it_matters": "w"}
+            for i in range(12)
+        ]
+        out = agent.to_edition({"stories": stories}, cands, "2026-12-19", False, expected_category="世界")
+        self.assertEqual(len(out["stories"]), 12)
+
     def test_bad_shapes_do_not_crash(self):
         cands = self._cands()
         self.assertEqual(agent.to_edition([], cands, "2026-12-19", False)["stories"], [])
