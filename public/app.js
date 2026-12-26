@@ -744,7 +744,8 @@
       }
     }
     if (target) {
-      var top = target.getBoundingClientRect().top + window.scrollY - 8;
+      // 标题停在页面中上方（约视口 30% 处），避免贴顶被导航栏遮挡。
+      var top = target.getBoundingClientRect().top + window.scrollY - Math.round(window.innerHeight * 0.3);
       try { window.scrollTo(0, Math.max(0, top)); } catch (e) { /* ignore */ }
     } else if (readerReturnScrollY != null) {
       try { window.scrollTo(0, readerReturnScrollY); } catch (e) { /* ignore */ }

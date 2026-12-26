@@ -199,11 +199,14 @@ body { padding-bottom: 64px; }
   padding: 6px 12px; min-height: 44px; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer;
 }
 
-.reader { padding-bottom: 32px; }
+.reader { padding-top: 56px; padding-bottom: 32px; }
 .reader-back {
-  background: none; border: 1px solid var(--line); border-radius: 6px;
-  padding: 6px 12px; min-height: 44px; font: inherit; color: var(--ink); cursor: pointer; margin-bottom: 12px;
+  position: fixed; top: 10px; left: 12px; z-index: 80;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 12px; min-height: 44px; font: inherit; color: var(--ink); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
 }
+@media (min-width: 720px) { .reader-back { left: calc(50% - 340px + 12px); } }
 .reader-title { font-size: 26px; margin: 8px 0; }
 .reader-summary { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
 .reader-why { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
