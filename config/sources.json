@@ -382,6 +382,267 @@
       "url": "https://rthk9.rthk.hk/rthk/news/rss/e_expressnews_elocal.xml",
       "publisher": "香港电台",
       "section": "中国"
+    },
+    {
+      "name": "NYT 中文网",
+      "url": "https://cn.nytimes.com/rss/",
+      "publisher": "The New York Times",
+      "section": "中国"
+    },
+    {
+      "name": "HKFP Hong Kong",
+      "url": "https://hongkongfp.com/category/hong-kong/feed/",
+      "publisher": "Hong Kong Free Press",
+      "section": "中国"
+    },
+    {
+      "name": "HKFP China",
+      "url": "https://hongkongfp.com/category/china/feed/",
+      "publisher": "Hong Kong Free Press",
+      "section": "中国"
+    },
+    {
+      "name": "Ming Pao 港闻",
+      "url": "https://news.mingpao.com/rss/ins/s00002.xml",
+      "publisher": "明报",
+      "section": "中国"
+    },
+    {
+      "name": "Ming Pao 两岸",
+      "url": "https://news.mingpao.com/rss/ins/s00004.xml",
+      "publisher": "明报",
+      "section": "中国"
+    },
+    {
+      "name": "BBC Technology",
+      "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+      "publisher": "BBC",
+      "section": "科技"
+    },
+    {
+      "name": "Guardian Technology",
+      "url": "https://www.theguardian.com/uk/technology/rss",
+      "publisher": "The Guardian",
+      "section": "科技"
+    },
+    {
+      "name": "Guardian Environment",
+      "url": "https://www.theguardian.com/uk/environment/rss",
+      "publisher": "The Guardian",
+      "section": "科技"
+    },
+    {
+      "name": "WSJ Tech",
+      "url": "https://feeds.a.dj.com/rss/RSSWSJD.xml",
+      "publisher": "The Wall Street Journal",
+      "section": "科技"
+    },
+    {
+      "name": "CNN Tech",
+      "url": "http://rss.cnn.com/rss/edition_technology.rss",
+      "publisher": "CNN",
+      "section": "科技"
+    },
+    {
+      "name": "NPR Tech",
+      "url": "https://feeds.npr.org/1019/rss.xml",
+      "publisher": "NPR",
+      "section": "科技"
+    },
+    {
+      "name": "SCMP Tech",
+      "url": "https://www.scmp.com/rss/36/feed",
+      "publisher": "South China Morning Post",
+      "section": "科技"
+    },
+    {
+      "name": "NYT Climate",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Climate.xml",
+      "publisher": "The New York Times",
+      "section": "科技"
+    },
+    {
+      "name": "新华网·科技",
+      "url": "https://www.news.cn/tech/",
+      "publisher": "新华网",
+      "section": "科技",
+      "type": "xinhua"
+    },
+    {
+      "name": "BBC Business",
+      "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+      "publisher": "BBC",
+      "section": "财经"
+    },
+    {
+      "name": "NYT Economy",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml",
+      "publisher": "The New York Times",
+      "section": "财经"
+    },
+    {
+      "name": "WSJ Markets",
+      "url": "https://feeds.a.dj.com/rss/RSSMarketsMain.xml",
+      "publisher": "The Wall Street Journal",
+      "section": "财经"
+    },
+    {
+      "name": "CNN Business",
+      "url": "http://rss.cnn.com/rss/edition_business.rss",
+      "publisher": "CNN",
+      "section": "财经"
+    },
+    {
+      "name": "NPR Business",
+      "url": "https://feeds.npr.org/1006/rss.xml",
+      "publisher": "NPR",
+      "section": "财经"
+    },
+    {
+      "name": "SCMP Business",
+      "url": "https://www.scmp.com/rss/5/feed",
+      "publisher": "South China Morning Post",
+      "section": "财经"
+    },
+    {
+      "name": "Bloomberg Economics",
+      "url": "https://feeds.bloomberg.com/economics/news.rss",
+      "publisher": "Bloomberg",
+      "section": "财经"
+    },
+    {
+      "name": "Ming Pao 经济",
+      "url": "https://news.mingpao.com/rss/ins/s00003.xml",
+      "publisher": "明报",
+      "section": "财经"
+    },
+    {
+      "name": "WSJ Opinion",
+      "url": "https://feeds.a.dj.com/rss/RSSOpinion.xml",
+      "publisher": "The Wall Street Journal",
+      "section": "观点"
+    },
+    {
+      "name": "CNN Opinion",
+      "url": "http://rss.cnn.com/rss/cnn_opinion.rss",
+      "publisher": "CNN",
+      "section": "观点"
+    },
+    {
+      "name": "The Hill Opinion",
+      "url": "https://thehill.com/opinion/feed/",
+      "publisher": "The Hill",
+      "section": "观点"
+    },
+    {
+      "name": "BBC Health",
+      "url": "https://feeds.bbci.co.uk/news/health/rss.xml",
+      "publisher": "BBC",
+      "section": "社会"
+    },
+    {
+      "name": "BBC UK",
+      "url": "https://feeds.bbci.co.uk/news/uk/rss.xml",
+      "publisher": "BBC",
+      "section": "社会"
+    },
+    {
+      "name": "NYT Health",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Health.xml",
+      "publisher": "The New York Times",
+      "section": "社会"
+    },
+    {
+      "name": "NYT Education",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Education.xml",
+      "publisher": "The New York Times",
+      "section": "社会"
+    },
+    {
+      "name": "NYT Travel",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Travel.xml",
+      "publisher": "The New York Times",
+      "section": "社会"
+    },
+    {
+      "name": "Guardian Life",
+      "url": "https://www.theguardian.com/uk/lifeandstyle/rss",
+      "publisher": "The Guardian",
+      "section": "社会"
+    },
+    {
+      "name": "新华网·法治",
+      "url": "https://www.news.cn/legal/",
+      "publisher": "新华网",
+      "section": "社会",
+      "type": "xinhua"
+    },
+    {
+      "name": "BBC Football",
+      "url": "https://feeds.bbci.co.uk/sport/football/rss.xml",
+      "publisher": "BBC",
+      "section": "体育"
+    },
+    {
+      "name": "Guardian Football",
+      "url": "https://www.theguardian.com/football/rss",
+      "publisher": "The Guardian",
+      "section": "体育"
+    },
+    {
+      "name": "CNN Sport",
+      "url": "http://rss.cnn.com/rss/edition_sport.rss",
+      "publisher": "CNN",
+      "section": "体育"
+    },
+    {
+      "name": "NPR Sports",
+      "url": "https://feeds.npr.org/1056/rss.xml",
+      "publisher": "NPR",
+      "section": "体育"
+    },
+    {
+      "name": "新华网·体育",
+      "url": "https://www.news.cn/sports/",
+      "publisher": "新华网",
+      "section": "体育",
+      "type": "xinhua"
+    },
+    {
+      "name": "NYT Arts",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Arts.xml",
+      "publisher": "The New York Times",
+      "section": "娱乐"
+    },
+    {
+      "name": "NYT Movies",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Movies.xml",
+      "publisher": "The New York Times",
+      "section": "娱乐"
+    },
+    {
+      "name": "CNN Entertainment",
+      "url": "http://rss.cnn.com/rss/edition_entertainment.rss",
+      "publisher": "CNN",
+      "section": "娱乐"
+    },
+    {
+      "name": "NPR Music",
+      "url": "https://feeds.npr.org/1039/rss.xml",
+      "publisher": "NPR",
+      "section": "娱乐"
+    },
+    {
+      "name": "Guardian Film",
+      "url": "https://www.theguardian.com/uk/film/rss",
+      "publisher": "The Guardian",
+      "section": "娱乐"
+    },
+    {
+      "name": "Guardian Media",
+      "url": "https://www.theguardian.com/uk/media/rss",
+      "publisher": "The Guardian",
+      "section": "娱乐"
     }
   ],
   "settings": {
