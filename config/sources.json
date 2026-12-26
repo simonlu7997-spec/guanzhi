@@ -643,6 +643,54 @@
       "url": "https://www.theguardian.com/uk/media/rss",
       "publisher": "The Guardian",
       "section": "娱乐"
+    },
+    {
+      "name": "TMZ",
+      "url": "https://www.tmz.com/rss.xml",
+      "publisher": "TMZ",
+      "section": "八卦"
+    },
+    {
+      "name": "Page Six",
+      "url": "https://pagesix.com/feed/",
+      "publisher": "Page Six",
+      "section": "八卦"
+    },
+    {
+      "name": "E! News",
+      "url": "https://www.eonline.com/syndication/feeds/rssfeeds/topstories.rss",
+      "publisher": "E! News",
+      "section": "八卦"
+    },
+    {
+      "name": "Us Weekly",
+      "url": "https://www.usmagazine.com/feed/",
+      "publisher": "Us Weekly",
+      "section": "八卦"
+    },
+    {
+      "name": "Just Jared",
+      "url": "https://www.justjared.com/feed/",
+      "publisher": "Just Jared",
+      "section": "八卦"
+    },
+    {
+      "name": "Hollywood Life",
+      "url": "https://hollywoodlife.com/feed/",
+      "publisher": "Hollywood Life",
+      "section": "八卦"
+    },
+    {
+      "name": "The Blast",
+      "url": "https://theblast.com/feed/",
+      "publisher": "The Blast",
+      "section": "八卦"
+    },
+    {
+      "name": "Perez Hilton",
+      "url": "https://perezhilton.com/feed/",
+      "publisher": "Perez Hilton",
+      "section": "八卦"
     }
   ],
   "settings": {

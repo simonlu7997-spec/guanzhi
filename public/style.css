@@ -256,3 +256,41 @@ body { padding-bottom: 64px; }
 .cat-观点 { background: #5a4a7a; }
 .cat-体育 { background: #2f6b3a; }
 .cat-娱乐 { background: #8a3f6a; }
+
+
+/* ===== 2026-12-26：已读态 / 评论 / 八卦 ===== */
+.cat-八卦 { background: #b0523e; }
+.is-read-title,
+.story.is-read .story-title { color: var(--muted); }
+.read-mark {
+  flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 0 6px; line-height: 18px; white-space: nowrap;
+}
+.story-actions { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.story-comment {
+  background: none; border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 10px; min-height: 44px; color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer;
+  white-space: nowrap;
+}
+.comments { margin-top: 26px; padding-top: 14px; border-top: 2px solid var(--ink); }
+.comments-title {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: 18px; margin: 0 0 10px;
+}
+.comments-count { font-size: 13px; color: var(--muted); font-weight: 400; }
+.comment-list { margin-bottom: 12px; }
+.comment-empty { color: var(--muted); font-size: 14px; }
+.comment-item { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.comment-item:last-child { border-bottom: 0; }
+.comment-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.comment-author { color: var(--ink2); font-weight: 600; }
+.comment-body { margin: 4px 0 0; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-form { display: flex; flex-direction: column; gap: 8px; }
+.comment-author-input, .comment-text-input {
+  width: 100%; font: inherit; font-size: 15px; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+}
+.comment-text-input { resize: vertical; min-height: 84px; }
+.comment-submit { align-self: flex-start; }
+.comment-tip { font-size: 13px; color: var(--muted); }
+

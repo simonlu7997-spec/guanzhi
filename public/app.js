@@ -20,8 +20,9 @@
   };
   var navButtons = document.querySelectorAll('.nav-item');
 
-  var CATEGORY_MAP = { '国际': '世界', '世界': '世界', '中国': '中国', '科技': '科技', '科学': '科技', '社会': '社会', '财经': '财经', '文化': '娱乐', '娱乐': '娱乐', '观点': '观点', '体育': '体育', '综合': '世界' };
-  var ALL_CATEGORIES = ['世界', '中国', '财经', '科技', '社会', '观点', '体育', '娱乐'];
+  var CATEGORY_MAP = { '国际': '世界', '世界': '世界', '中国': '中国', '科技': '科技', '科学': '科技', '社会': '社会', '财经': '财经', '文化': '娱乐', '娱乐': '娱乐', '八卦': '八卦', '娱乐八卦': '八卦', '观点': '观点', '体育': '体育', '综合': '世界' };
+  var ALL_CATEGORIES = ['世界', '中国', '财经', '科技', '社会', '观点', '体育', '娱乐', '八卦'];
+  var CATEGORY_LIMIT = 20;
   var RECOMMEND_TAB = '推荐';
   var catNavEl = document.getElementById('cat-nav');
   var endFooterEl = document.querySelector('#tab-today .end');
@@ -33,6 +34,11 @@
   var readerStoryId = null;
   var loadToken = 0;
   var lastFocusedEl = null;
+  var readerReturnScrollY = null;
+  var commentCounts = {};
+
+  // 自己接管返回时的滚动恢复（停在刚读标题），避免浏览器默认恢复覆盖。
+  try { if (window.history && 'scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
 
   function safeHref(value) {
     var s = String(value || '').trim();
@@ -65,6 +71,34 @@
   function markRead(date) {
     var list = readDates();
     if (list.indexOf(date) === -1) { list.push(date); writeDates(list); }
+  }
+
+  var STORY_READ_KEY = 'dingpan.read.stories.v1';
+
+  function readStories() {
+    try {
+      var raw = window.localStorage.getItem(STORY_READ_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (e) { return []; }
+  }
+
+  function storyReadKey(storyId) {
+    return ((currentEdition && currentEdition.date) || '') + ':' + storyId;
+  }
+
+  function isStoryRead(storyId) {
+    return readStories().indexOf(storyReadKey(storyId)) !== -1;
+  }
+
+  function markStoryRead(storyId) {
+    var key = storyReadKey(storyId);
+    if (!key) return;
+    var list = readStories();
+    if (list.indexOf(key) === -1) {
+      list.push(key);
+      try { window.localStorage.setItem(STORY_READ_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+    }
   }
 
   function todayShanghai() {
@@ -182,6 +216,43 @@
     return p;
   }
 
+  function commentCount(storyId) { return commentCounts[storyId] || 0; }
+
+  function makeCommentButton(story) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'story-comment';
+    btn.setAttribute('data-comment-story', story.id);
+    var n = commentCount(story.id);
+    btn.textContent = n > 0 ? '评论 ' + n : '评论';
+    btn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      openReader(story.id, { focusComments: true });
+    });
+    return btn;
+  }
+
+  function refreshCommentButtons() {
+    var buttons = document.querySelectorAll('[data-comment-story]');
+    for (var i = 0; i < buttons.length; i++) {
+      var id = buttons[i].getAttribute('data-comment-story');
+      var n = commentCounts[id] || 0;
+      buttons[i].textContent = n > 0 ? '评论 ' + n : '评论';
+    }
+  }
+
+  function loadCommentSummary(date) {
+    commentCounts = {};
+    fetch('api/comments/summary?date=' + encodeURIComponent(date), { cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function (data) {
+        if (!currentEdition || currentEdition.date !== date) return;
+        commentCounts = (data && data.counts) || {};
+        refreshCommentButtons();
+      })
+      .catch(function () { /* 评论服务不可用时静默降级 */ });
+  }
+
   /* ---------- 今日 ---------- */
 
   function renderHero(story, edition) {
@@ -206,9 +277,10 @@
     }
     var eyebrow = document.createElement('div');
     eyebrow.className = 'eyebrow';
-    eyebrow.textContent = '头版 · ' + categoryOf(story);
+    eyebrow.textContent = '头版 · ' + categoryOf(story) + (isStoryRead(story.id) ? ' · 已读' : '');
     var h1 = document.createElement('h1');
     h1.textContent = story.title || '';
+    if (isStoryRead(story.id)) h1.classList.add('is-read-title');
     var summary = document.createElement('p');
     summary.className = 'summary';
     summary.textContent = story.summary || '';
@@ -234,6 +306,7 @@
     readBtn.textContent = readLabel + ' · 约 ' + readingMinutes(story) + ' 分钟';
     readBtn.addEventListener('click', function () { openReader(story.id); });
     actions.appendChild(readBtn);
+    actions.appendChild(makeCommentButton(story));
     heroEl.appendChild(actions);
     heroEl.appendChild(renderSourceNote(story));
   }
@@ -242,6 +315,7 @@
     var article = document.createElement('article');
     article.className = 'story';
     article.setAttribute('data-story-id', story.id);
+    if (isStoryRead(story.id)) article.classList.add('is-read');
 
     var head = document.createElement('div');
     head.className = 'story-head';
@@ -255,6 +329,12 @@
     title.className = 'story-title';
     title.textContent = story.title || '';
     head.appendChild(cat); head.appendChild(no); head.appendChild(title);
+    if (isStoryRead(story.id)) {
+      var readMark = document.createElement('span');
+      readMark.className = 'read-mark';
+      readMark.textContent = '已读';
+      head.appendChild(readMark);
+    }
     article.appendChild(head);
     var summary = document.createElement('p');
     summary.className = 'story-summary';
@@ -271,7 +351,11 @@
     open.className = 'story-open';
     open.textContent = '阅读全文';
     open.addEventListener('click', function () { openReader(story.id); });
-    foot.appendChild(meta); foot.appendChild(open);
+    var actions = document.createElement('span');
+    actions.className = 'story-actions';
+    actions.appendChild(makeCommentButton(story));
+    actions.appendChild(open);
+    foot.appendChild(meta); foot.appendChild(actions);
     article.appendChild(foot);
 
     article.addEventListener('click', function (event) {
@@ -293,7 +377,7 @@
 
   function categoryStories(edition, cat) {
     var list = ((edition && edition.stories) || []).filter(function (s) { return categoryOf(s) === cat; });
-    return list.slice(0, 12);
+    return list.slice(0, CATEGORY_LIMIT);
   }
 
   function renderCatNav() {
@@ -396,12 +480,15 @@
     stories.forEach(function (story) {
       var card = document.createElement('article');
       card.className = 'compare-card';
+      card.setAttribute('data-story-id', story.id);
+      if (isStoryRead(story.id)) card.classList.add('is-read');
       var cat = document.createElement('span');
       cat.className = 'cat-pill cat-' + categoryOf(story);
       cat.textContent = categoryOf(story);
       var t = document.createElement('h3');
       t.textContent = story.title || '';
       t.className = 'compare-title';
+      if (isStoryRead(story.id)) t.classList.add('is-read-title');
       var ttl = document.createElement('div');
       ttl.className = 'compare-head';
       ttl.setAttribute('role', 'button');
@@ -415,6 +502,10 @@
       var cmp = renderComparison(story);
       if (cmp) card.appendChild(cmp);
       card.appendChild(renderSourceNote(story));
+      var cmpActions = document.createElement('div');
+      cmpActions.className = 'story-actions';
+      cmpActions.appendChild(makeCommentButton(story));
+      card.appendChild(cmpActions);
       el.appendChild(card);
     });
   }
@@ -439,6 +530,8 @@
     deepList.forEach(function (story, i) {
       var card = document.createElement('article');
       card.className = 'deep-card';
+      card.setAttribute('data-story-id', story.id);
+      if (isStoryRead(story.id)) card.classList.add('is-read');
       card.innerHTML = '';
       var top = document.createElement('div');
       top.className = 'deep-top';
@@ -452,6 +545,7 @@
       card.appendChild(top);
       var t = document.createElement('h3');
       t.textContent = story.title || '';
+      if (isStoryRead(story.id)) t.classList.add('is-read-title');
       card.appendChild(t);
       var excerpt = document.createElement('p');
       excerpt.className = 'deep-excerpt';
@@ -466,7 +560,11 @@
       btn.className = 'story-open';
       btn.textContent = '开始阅读';
       btn.addEventListener('click', function () { openReader(story.id); });
-      foot.appendChild(meta); foot.appendChild(btn);
+      var deepActions = document.createElement('span');
+      deepActions.className = 'story-actions';
+      deepActions.appendChild(makeCommentButton(story));
+      deepActions.appendChild(btn);
+      foot.appendChild(meta); foot.appendChild(deepActions);
       card.appendChild(foot);
       card.addEventListener('click', function (ev) {
         if (ev.target && ev.target.closest && ev.target.closest('button')) return;
@@ -558,6 +656,8 @@
     var allStories = (edition.stories || []).concat(Array.isArray(edition.deep_reads) ? edition.deep_reads : []);
     var story = allStories.find(function (s) { return s.id === storyId; });
     if (!story) return;
+    if (readerEl.hidden) readerReturnScrollY = window.scrollY;
+    markStoryRead(storyId);
     readerStoryId = storyId;
     try { lastFocusedEl = document.activeElement; } catch (e) { /* ignore */ }
     ['today', 'compare', 'deep', 'me'].forEach(function (k) { tabEls[k].hidden = true; });
@@ -621,15 +721,38 @@
     }
     readerEl.appendChild(body);
     readerEl.appendChild(renderSourceNote(story));
+    readerEl.appendChild(renderComments(story));
 
     try { back.focus(); } catch (e) { /* ignore */ }
-    readerEl.scrollIntoView({ block: 'start' });
+    if (opts && opts.focusComments) {
+      var commentsEl = document.getElementById('comments');
+      if (commentsEl && commentsEl.scrollIntoView) commentsEl.scrollIntoView({ block: 'start' });
+    } else {
+      readerEl.scrollIntoView({ block: 'start' });
+    }
     if (!opts || opts.pushState !== false) {
-      try { window.history.pushState({ story: storyId }, '', buildUrl({ story: storyId })); } catch (e) { /* ignore */ }
+      try { window.history.pushState({ dingpan: 'story', story: storyId }, '', buildUrl({ story: storyId })); } catch (e) { /* ignore */ }
     }
   }
 
-  function closeReader() {
+  function restoreReadingPosition(storyId) {
+    var target = null;
+    if (storyId) {
+      var nodes = document.querySelectorAll('[data-story-id]');
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].getAttribute('data-story-id') === storyId) { target = nodes[i]; break; }
+      }
+    }
+    if (target) {
+      var top = target.getBoundingClientRect().top + window.scrollY - 8;
+      try { window.scrollTo(0, Math.max(0, top)); } catch (e) { /* ignore */ }
+    } else if (readerReturnScrollY != null) {
+      try { window.scrollTo(0, readerReturnScrollY); } catch (e) { /* ignore */ }
+    }
+    readerReturnScrollY = null;
+  }
+
+  function closeReaderView(storyId) {
     readerEl.hidden = true;
     readerStoryId = null;
     showTab(activeTab);
@@ -637,7 +760,131 @@
       try { lastFocusedEl.focus(); } catch (e) { /* ignore */ }
     }
     lastFocusedEl = null;
-    try { window.history.pushState({}, '', buildUrl({})); } catch (e) { /* ignore */ }
+    restoreReadingPosition(storyId);
+  }
+
+  function closeReader() {
+    if (window.history.state && window.history.state.dingpan === 'story') {
+      window.history.back();
+      return;
+    }
+    try { window.history.replaceState({}, '', buildUrl({ story: null })); } catch (e) { /* ignore */ }
+    closeReaderView(readerStoryId);
+  }
+
+  /* ---------- 评论 ---------- */
+
+  function renderComments(story) {
+    var section = document.createElement('section');
+    section.className = 'comments';
+    section.id = 'comments';
+
+    var heading = document.createElement('h3');
+    heading.className = 'comments-title';
+    heading.textContent = '评论 ';
+    var countEl = document.createElement('span');
+    countEl.className = 'comments-count';
+    countEl.textContent = String(commentCount(story.id));
+    heading.appendChild(countEl);
+    section.appendChild(heading);
+
+    var listEl = document.createElement('div');
+    listEl.className = 'comment-list';
+    listEl.textContent = '正在加载评论…';
+    section.appendChild(listEl);
+
+    var form = document.createElement('form');
+    form.className = 'comment-form';
+    var authorInput = document.createElement('input');
+    authorInput.type = 'text';
+    authorInput.className = 'comment-author-input';
+    authorInput.placeholder = '昵称（可选）';
+    authorInput.maxLength = 40;
+    var textArea = document.createElement('textarea');
+    textArea.className = 'comment-text-input';
+    textArea.placeholder = '写下你的评论…';
+    textArea.maxLength = 1000;
+    textArea.rows = 3;
+    var submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.className = 'btn-primary comment-submit';
+    submit.textContent = '发表评论';
+    var tip = document.createElement('span');
+    tip.className = 'comment-tip';
+    form.appendChild(authorInput);
+    form.appendChild(textArea);
+    form.appendChild(submit);
+    form.appendChild(tip);
+    section.appendChild(form);
+
+    var date = (currentEdition && currentEdition.date) || '';
+
+    function setList(items) {
+      listEl.innerHTML = '';
+      countEl.textContent = String(items.length);
+      if (!items.length) {
+        var empty = document.createElement('p');
+        empty.className = 'comment-empty';
+        empty.textContent = '还没有评论，来写第一条吧。';
+        listEl.appendChild(empty);
+        return;
+      }
+      items.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'comment-item';
+        var head = document.createElement('div');
+        head.className = 'comment-meta';
+        var who = document.createElement('span');
+        who.className = 'comment-author';
+        who.textContent = item.author || '匿名';
+        var at = document.createElement('span');
+        at.className = 'comment-time';
+        at.textContent = item.at || '';
+        head.appendChild(who); head.appendChild(at);
+        var body = document.createElement('p');
+        body.className = 'comment-body';
+        body.textContent = item.text || '';
+        row.appendChild(head); row.appendChild(body);
+        listEl.appendChild(row);
+      });
+    }
+
+    function refresh() {
+      fetch('api/comments?date=' + encodeURIComponent(date) + '&storyId=' + encodeURIComponent(story.id), { cache: 'no-store' })
+        .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then(function (data) {
+          var items = (data && data.items) || [];
+          commentCounts[story.id] = items.length;
+          setList(items);
+          refreshCommentButtons();
+        })
+        .catch(function () { listEl.textContent = '评论加载失败，请稍后重试。'; });
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var text = textArea.value.trim();
+      if (!text) { tip.textContent = '请先填写评论内容'; return; }
+      submit.disabled = true;
+      tip.textContent = '发送中…';
+      fetch('api/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: date, storyId: story.id, author: authorInput.value.trim(), text: text })
+      })
+        .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then(function (data) {
+          textArea.value = '';
+          tip.textContent = '评论已发表';
+          if (data && typeof data.count === 'number') commentCounts[story.id] = data.count;
+          refresh();
+        })
+        .catch(function () { tip.textContent = '发表失败，请稍后重试'; })
+        .then(function () { submit.disabled = false; });
+    });
+
+    refresh();
+    return section;
   }
 
   /* ---------- Tab 切换 ---------- */
@@ -728,6 +975,7 @@
     showTab(activeTab);
     readerEl.hidden = true;
     readerStoryId = null;
+    loadCommentSummary(edition.date);
     if (p.story) {
       openReader(p.story, { pushState: false });
     }
@@ -784,7 +1032,26 @@
     btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
   });
 
-  window.addEventListener('popstate', function () { load(); });
+  window.addEventListener('popstate', function () {
+    var p = getParams();
+    if (p.date && (!currentEdition || p.date !== currentEdition.date)) { load(p.date); return; }
+    if (!currentEdition) { load(); return; }
+    if (p.story) {
+      if (p.story !== readerStoryId) openReader(p.story, { pushState: false });
+      return;
+    }
+    if (!readerEl.hidden || readerStoryId) {
+      var closedStory = readerStoryId;
+      readerEl.hidden = true;
+      readerStoryId = null;
+      showTab(activeTab);
+      restoreReadingPosition(closedStory);
+      return;
+    }
+    activeTab = p.tab || 'today';
+    activeCat = p.cat || RECOMMEND_TAB;
+    showTab(activeTab);
+  });
 
   // 数据契约（分类等）由发布端生成，前端优先使用；缺失时回退内置默认值
   fetchJson('data/contract.json?t=' + Date.now())
@@ -792,6 +1059,9 @@
       if (contract && Array.isArray(contract.categories) && contract.categories.length) {
         ALL_CATEGORIES = contract.categories.slice();
         if (ALL_CATEGORIES.indexOf(activeCat) === -1) activeCat = RECOMMEND_TAB;
+      }
+      if (contract && Number(contract.max_per_category) > 0) {
+        CATEGORY_LIMIT = Number(contract.max_per_category);
       }
     })
     .catch(function () { /* 回退内置分类 */ })

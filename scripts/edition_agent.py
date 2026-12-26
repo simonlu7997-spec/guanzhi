@@ -48,7 +48,7 @@ TZ = dt.timezone(dt.timedelta(hours=8))
 
 UA = "DingpanBot/1.0 (+personal reading)"
 SECTION_FALLBACK = "世界"
-SECTION_ALIASES = {"国际": "世界", "文化": "娱乐", "科学": "科技", "综合": "世界"}
+SECTION_ALIASES = {"国际": "世界", "文化": "娱乐", "科学": "科技", "综合": "世界", "娱乐八卦": "八卦"}
 DEFAULT_LIMIT = schema.CATEGORY_LIMIT  # 每个分类每天最多条数
 DEFAULT_RECOMMEND = schema.MAX_RECOMMENDED  # 推荐页每天最多条数
 CATEGORY_LIMIT = schema.CATEGORY_LIMIT
@@ -691,7 +691,7 @@ def build_prompt(candidates: list[dict], limit: int = DEFAULT_LIMIT, recommend_l
     cats = "、".join(ALL_CATEGORIES)
     return (
         "以下是今天的候选新闻素材（JSON 数组）。请完成：\n"
-        "0) 分类（section）只能从这八个里选：" + cats + "。八个分类都要覆盖（确实没素材的分类可以空），每个分类最多 " + str(limit) + " 条。\n"
+        "0) 分类（section）只能从这 " + str(len(ALL_CATEGORIES)) + " 个里选：" + cats + "。每个分类都要覆盖（确实没素材的分类可以空），每个分类最多 " + str(limit) + " 条。\n"
         "1) 识别同一事件（转载/同题合并为一条）；\n"
         "2) 按事实证据充分程度、影响范围、时效挑选；素材不支持的具体数字、引语省略；\n"
         "3) 每条给中文标题、一句事实摘要、一句为什么重要；\n"
@@ -920,7 +920,7 @@ def to_edition(model_output: dict, candidates: list[dict], date: str, demo: bool
         selected.append(entry)
         if want:
             flagged.append(entry["id"])
-    # 每类每天 12 条（per_cat）：先按来源多样性挑，仍不足 per_cat 时用被延后的同源稿件补足。
+    # 每类每天 per_cat 条（默认 CATEGORY_LIMIT）：先按来源多样性挑，仍不足 per_cat 时用被延后的同源稿件补足。
     for entry, want in deferred_diversity:
         if len(selected) >= total_cap:
             break
@@ -1239,7 +1239,7 @@ def recent_deep_history(date: str, keep_days: int = 14) -> tuple[set[str], list[
     return used_urls, used_titles
 
 
-COMPARE_EXCLUDED_SECTIONS = {"体育", "娱乐"}  # 文化 在 SECTION_ALIASES 里归到 娱乐
+COMPARE_EXCLUDED_SECTIONS = {"体育", "娱乐", "八卦"}  # 文化 在 SECTION_ALIASES 里归到 娱乐
 COMPARE_LIMIT = 8  # 对照模块每天最多上线条数
 
 
@@ -1477,7 +1477,7 @@ def run(args) -> int:
 
     try:
         kept_compare = apply_compare_policy(output, date)
-        print("对照 " + str(kept_compare) + " 条（已排除体育/娱乐，跨天去重，上限 " + str(COMPARE_LIMIT) + "）")
+        print("对照 " + str(kept_compare) + " 条（已排除体育/娱乐/八卦，跨天去重，上限 " + str(COMPARE_LIMIT) + "）")
     except Exception as exc:  # noqa: BLE001
         print("对照策略处理失败：" + str(exc)[:120])
 
@@ -1511,7 +1511,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run = sub.add_parser("run", help="抓取并生成今日草稿")
     p_run.add_argument("--date", default=None, help="刊物日期 YYYY-MM-DD（默认今天）")
     p_run.add_argument("--offline", action="store_true", help="使用本地 fixtures 走完整流程，无需模型")
-    p_run.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="每个分类最多条数（默认 12）")
+    p_run.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="每个分类最多条数（默认 " + str(DEFAULT_LIMIT) + "）")
     p_run.add_argument("--from-collect", action="store_true", help="复用 work/collect-<date>.json 的候选，不重新抓取")
     args = parser.parse_args(argv)
     if args.command != "run":
