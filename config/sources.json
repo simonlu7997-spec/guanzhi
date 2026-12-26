@@ -172,6 +172,216 @@
       "publisher": "澎湃新闻",
       "section": "社会",
       "type": "thepaper"
+    },
+    {
+      "name": "NYT World",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+      "publisher": "The New York Times",
+      "section": "世界"
+    },
+    {
+      "name": "NYT US",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/US.xml",
+      "publisher": "The New York Times",
+      "section": "社会"
+    },
+    {
+      "name": "NYT Politics",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml",
+      "publisher": "The New York Times",
+      "section": "世界"
+    },
+    {
+      "name": "NYT Business",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml",
+      "publisher": "The New York Times",
+      "section": "财经"
+    },
+    {
+      "name": "NYT Technology",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
+      "publisher": "The New York Times",
+      "section": "科技"
+    },
+    {
+      "name": "NYT Science",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Science.xml",
+      "publisher": "The New York Times",
+      "section": "科技"
+    },
+    {
+      "name": "NYT Opinion",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/Opinion.xml",
+      "publisher": "The New York Times",
+      "section": "观点"
+    },
+    {
+      "name": "WSJ World",
+      "url": "https://feeds.a.dj.com/rss/RSSWorldNews.xml",
+      "publisher": "The Wall Street Journal",
+      "section": "世界"
+    },
+    {
+      "name": "WSJ US Business",
+      "url": "https://feeds.a.dj.com/rss/WSJcomUSBusiness.xml",
+      "publisher": "The Wall Street Journal",
+      "section": "财经"
+    },
+    {
+      "name": "CNN World",
+      "url": "http://rss.cnn.com/rss/edition_world.rss",
+      "publisher": "CNN",
+      "section": "世界"
+    },
+    {
+      "name": "NPR News",
+      "url": "https://feeds.npr.org/1001/rss.xml",
+      "publisher": "NPR",
+      "section": "社会"
+    },
+    {
+      "name": "The Atlantic",
+      "url": "https://www.theatlantic.com/feed/all/",
+      "publisher": "The Atlantic",
+      "section": "观点"
+    },
+    {
+      "name": "Vox",
+      "url": "https://www.vox.com/rss/index.xml",
+      "publisher": "Vox",
+      "section": "观点"
+    },
+    {
+      "name": "Politico",
+      "url": "https://rss.politico.com/politics-news.xml",
+      "publisher": "Politico",
+      "section": "世界"
+    },
+    {
+      "name": "The Hill",
+      "url": "https://thehill.com/feed/",
+      "publisher": "The Hill",
+      "section": "世界"
+    },
+    {
+      "name": "Axios",
+      "url": "https://api.axios.com/feed/",
+      "publisher": "Axios",
+      "section": "世界"
+    },
+    {
+      "name": "Foreign Policy",
+      "url": "https://foreignpolicy.com/feed/",
+      "publisher": "Foreign Policy",
+      "section": "世界"
+    },
+    {
+      "name": "Bloomberg Markets",
+      "url": "https://feeds.bloomberg.com/markets/news.rss",
+      "publisher": "Bloomberg",
+      "section": "财经"
+    },
+    {
+      "name": "Time",
+      "url": "https://time.com/feed/",
+      "publisher": "Time",
+      "section": "世界"
+    },
+    {
+      "name": "NBC News",
+      "url": "https://feeds.nbcnews.com/nbcnews/public/news",
+      "publisher": "NBC News",
+      "section": "世界"
+    },
+    {
+      "name": "CBS News",
+      "url": "https://www.cbsnews.com/latest/rss/main",
+      "publisher": "CBS News",
+      "section": "世界"
+    },
+    {
+      "name": "Arab News",
+      "url": "https://www.arabnews.com/rss.xml",
+      "publisher": "Arab News",
+      "section": "世界"
+    },
+    {
+      "name": "Middle East Eye",
+      "url": "https://www.middleeasteye.net/rss",
+      "publisher": "Middle East Eye",
+      "section": "世界"
+    },
+    {
+      "name": "Haaretz",
+      "url": "https://www.haaretz.com/srv/haaretz-latest-headlines",
+      "publisher": "Haaretz",
+      "section": "世界"
+    },
+    {
+      "name": "The Jerusalem Post",
+      "url": "https://www.jpost.com/rss/rssfeedsfrontpage.aspx",
+      "publisher": "The Jerusalem Post",
+      "section": "世界"
+    },
+    {
+      "name": "Al-Monitor",
+      "url": "https://www.al-monitor.com/rss",
+      "publisher": "Al-Monitor",
+      "section": "世界"
+    },
+    {
+      "name": "Asharq Al-Awsat",
+      "url": "https://english.aawsat.com/feed",
+      "publisher": "Asharq Al-Awsat",
+      "section": "世界"
+    },
+    {
+      "name": "Middle East Monitor",
+      "url": "https://www.middleeastmonitor.com/feed/",
+      "publisher": "Middle East Monitor",
+      "section": "世界"
+    },
+    {
+      "name": "SCMP China",
+      "url": "https://www.scmp.com/rss/91/feed",
+      "publisher": "South China Morning Post",
+      "section": "中国"
+    },
+    {
+      "name": "SCMP Hong Kong",
+      "url": "https://www.scmp.com/rss/2/feed",
+      "publisher": "South China Morning Post",
+      "section": "中国"
+    },
+    {
+      "name": "SCMP Asia",
+      "url": "https://www.scmp.com/rss/4/feed",
+      "publisher": "South China Morning Post",
+      "section": "世界"
+    },
+    {
+      "name": "HKFP",
+      "url": "https://hongkongfp.com/feed/",
+      "publisher": "Hong Kong Free Press",
+      "section": "中国"
+    },
+    {
+      "name": "Ming Pao",
+      "url": "https://news.mingpao.com/rss/ins/s00001.xml",
+      "publisher": "明报",
+      "section": "中国"
+    },
+    {
+      "name": "Sing Tao",
+      "url": "https://std.stheadline.com/rss",
+      "publisher": "星岛日报",
+      "section": "中国"
+    },
+    {
+      "name": "RTHK",
+      "url": "https://rthk9.rthk.hk/rthk/news/rss/e_expressnews_elocal.xml",
+      "publisher": "香港电台",
+      "section": "中国"
     }
   ],
   "settings": {
