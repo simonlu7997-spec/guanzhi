@@ -299,9 +299,10 @@ body { padding-bottom: 64px; }
 
 /* ===== 2026-12-26：专题（中文译文句可点进全文） ===== */
 .evidence-link {
-  background: none; border: 0; padding: 4px 0; margin: 0; text-align: left;
-  color: var(--accent); font: inherit; font-size: 13px; line-height: 1.5;
-  text-decoration: underline; cursor: pointer; min-height: 44px; display: inline-block;
+  background: none; border: 0; padding: 0; margin: 0; text-align: left;
+  color: var(--accent); font: inherit; font-size: 13px; line-height: inherit;
+  text-decoration: underline; cursor: pointer; display: inline;
+  vertical-align: baseline;
 }
 .topic-reader-hint { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
 .topic-reader-hint a { color: var(--accent); }
