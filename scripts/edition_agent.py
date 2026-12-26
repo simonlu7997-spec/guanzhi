@@ -548,10 +548,18 @@ def extract_article(html_text: str) -> tuple[list[str], str | None]:
     return paragraphs, (og.group(1) if og else None)
 
 
-def translate_article(title: str, paragraphs: list[str], config: dict) -> list[str]:
-    payload = "标题：" + title + "\n\n" + "\n\n".join(paragraphs[:12])
+TRANSLATE_BATCH_SIZE = 12  # 每批送翻的段落数
+TRANSLATE_MAX_PARAGRAPHS = 60  # 单篇最多翻译段数（避免超长文章无限耗费）
+
+
+def _translate_chunk(title: str, paragraphs: list[str], config: dict, part: int = 1, total: int = 1) -> list[str]:
+    payload = "标题：" + title + "\n\n" + "\n\n".join(paragraphs)
+    part_note = ""
+    if total > 1:
+        part_note = "这是全文的第 " + str(part) + "/" + str(total) + " 部分（同一篇文章，保持段落顺序，不要重复其它部分的内容）。"
     prompt = (
         "请把下面这篇新闻文章全文翻译成简体中文，保留原有段落结构，不要摘要、不要改写、不要添加评论。"
+        + part_note +
         "只翻译新闻正文：忽略导航、广告、订阅提示、图片来源说明、相关推荐、版权声明等非正文内容，遇到这些直接跳过。"
         "专有名词首次出现时可保留英文括注。只返回 JSON：{\"paragraphs\": [\"段落1\", \"段落2\"]}\n\n" + payload
     )
@@ -594,6 +602,32 @@ def translate_article(title: str, paragraphs: list[str], config: dict) -> list[s
     except Exception:  # noqa: BLE001
         pass
     return [ln.strip() for ln in text.split("\n") if ln.strip()]
+
+
+def translate_article_full(title: str, paragraphs: list[str], config: dict) -> tuple[list[str], bool]:
+    """分段翻译整篇正文；返回 (译文段落, 是否截断/部分失败)。"""
+    if not paragraphs:
+        return [], False
+    capped = paragraphs[:TRANSLATE_MAX_PARAGRAPHS]
+    chunks = [capped[i:i + TRANSLATE_BATCH_SIZE] for i in range(0, len(capped), TRANSLATE_BATCH_SIZE)]
+    out: list[str] = []
+    failed = False
+    for index, chunk in enumerate(chunks):
+        try:
+            part = _translate_chunk(title, chunk, config, index + 1, len(chunks))
+        except Exception:  # noqa: BLE001
+            part = []
+        if part:
+            out.extend(part)
+        else:
+            failed = True
+    truncated = failed or len(paragraphs) > TRANSLATE_MAX_PARAGRAPHS or len(out) < len(capped)
+    return out, truncated
+
+
+def translate_article(title: str, paragraphs: list[str], config: dict) -> list[str]:
+    out, _ = translate_article_full(title, paragraphs, config)
+    return out
 
 
 def _sniff_image_ext(raw: bytes) -> str | None:
@@ -639,13 +673,20 @@ def enrich_story(story: dict, config: dict, date: str, assets_dir: Path, idx: in
     if not url.startswith("http"):
         return
     try:
-        html_text = fetch_html(url)
-        paragraphs, og_image = extract_article(html_text)
+        paragraphs = []
+        og_image = None
+        try:
+            html_text = fetch_html(url)
+            paragraphs, og_image = extract_article(html_text)
+        except Exception:  # noqa: BLE001
+            paragraphs = []
+        if not paragraphs:
+            paragraphs = _jina_paragraphs(url)
         if paragraphs:
-            translated = translate_article(story.get("title", ""), paragraphs, config)
+            translated, truncated = translate_article_full(story.get("title", ""), paragraphs, config)
             if translated:
                 story["body"] = translated
-                if len(paragraphs) > 12:
+                if truncated:
                     story["body_truncated"] = True
         if og_image and og_image.startswith("http"):
             name = download_staged_asset(og_image)
@@ -732,14 +773,14 @@ def enrich_source_translations(story: dict, config: dict) -> None:
                 paragraphs = _jina_paragraphs(url)
             if not paragraphs:
                 continue
-            translated = translate_article(story.get("title", ""), paragraphs, config)
+            translated, truncated = translate_article_full(story.get("title", ""), paragraphs, config)
             if translated:
                 src["body"] = translated
-                if len(paragraphs) > 12:
+                if truncated:
                     src["body_truncated"] = True
                 if src is first and not story.get("body"):
                     story["body"] = translated
-                    if len(paragraphs) > 12:
+                    if truncated:
                         story["body_truncated"] = True
         except Exception as exc:  # noqa: BLE001
             print("  来源译文失败（跳过）: " + str(src.get("name") or "")[:24] + " | " + str(exc)[:80])

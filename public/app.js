@@ -725,7 +725,7 @@
           if (src.body_truncated) {
             var truncNote = document.createElement('p');
             truncNote.className = 'reader-note';
-            truncNote.textContent = '原文较长，以上为前 12 段译文。';
+            truncNote.textContent = '原文较长，以上为部分译文。';
             tBody.appendChild(truncNote);
           }
         } else {
