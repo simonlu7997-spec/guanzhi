@@ -186,7 +186,19 @@
           th.textContent = src ? src.name : ev.source_id;
         }
         var td = document.createElement('td');
-        td.textContent = ev.note || '';
+        var noteText = ev.note || '';
+        var sourceIndex = -1;
+        (story.sources || []).forEach(function (s, si) { if (s.id === ev.source_id) sourceIndex = si; });
+        if (sourceIndex !== -1 && noteText) {
+          var noteBtn = document.createElement('button');
+          noteBtn.type = 'button';
+          noteBtn.className = 'evidence-link';
+          noteBtn.textContent = noteText;
+          noteBtn.addEventListener('click', function () { openReader(story.id, { sourceIndex: sourceIndex }); });
+          td.appendChild(noteBtn);
+        } else {
+          td.textContent = noteText;
+        }
         tr.appendChild(th); tr.appendChild(td); tbody.appendChild(tr);
       });
       table.appendChild(tbody); wrap.appendChild(table); box.appendChild(wrap);
@@ -500,35 +512,6 @@
         if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openReader(story.id); }
       });
       card.appendChild(ttl);
-      var srcList = document.createElement('div');
-      srcList.className = 'topic-sources';
-      (story.sources || []).forEach(function (src, si) {
-        var row = document.createElement('div');
-        row.className = 'topic-source-row';
-        var origHref = safeHref(src.url);
-        if (origHref) {
-          var orig = document.createElement('a');
-          orig.href = origHref;
-          orig.target = '_blank';
-          orig.rel = 'noopener noreferrer';
-          orig.className = 'topic-source-orig';
-          orig.textContent = (src.name || '来源') + ' · 原文 ↗';
-          row.appendChild(orig);
-        } else {
-          var origSpan = document.createElement('span');
-          origSpan.className = 'topic-source-orig';
-          origSpan.textContent = src.name || '来源';
-          row.appendChild(origSpan);
-        }
-        var zh = document.createElement('button');
-        zh.type = 'button';
-        zh.className = 'topic-source-zh';
-        zh.textContent = '中文译文 →';
-        zh.addEventListener('click', function () { openReader(story.id, { sourceIndex: si }); });
-        row.appendChild(zh);
-        srcList.appendChild(row);
-      });
-      card.appendChild(srcList);
       var cmp = renderComparison(story);
       if (cmp) card.appendChild(cmp);
       card.appendChild(renderSourceNote(story));
