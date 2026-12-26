@@ -32,6 +32,7 @@
   var latestIndex = null;
   var activeTab = 'today';
   var readerStoryId = null;
+  var readerSourceIndex = null;
   var loadToken = 0;
   var lastFocusedEl = null;
   var readerReturnScrollY = null;
@@ -467,13 +468,13 @@
     el.innerHTML = '';
     var head = document.createElement('div');
     head.className = 'panel-head';
-    head.innerHTML = '<h2>来源对照</h2><p>同一事件，不同来源怎么说。点上方来源标签或直接看对读要点。</p>';
+    head.innerHTML = '<h2>专题</h2><p>每天精选几组热点专题，逐来源对照：左边看原文，右边看中文译文。</p>';
     el.appendChild(head);
     var stories = (edition.stories || []).filter(function (s) { return Array.isArray(s.comparison) && s.comparison.length; });
     if (!stories.length) {
       var empty = document.createElement('p');
       empty.className = 'state';
-      empty.textContent = '本期没有需要对照的稿件。';
+      empty.textContent = '本期暂无专题。';
       el.appendChild(empty);
       return;
     }
@@ -499,6 +500,35 @@
         if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openReader(story.id); }
       });
       card.appendChild(ttl);
+      var srcList = document.createElement('div');
+      srcList.className = 'topic-sources';
+      (story.sources || []).forEach(function (src, si) {
+        var row = document.createElement('div');
+        row.className = 'topic-source-row';
+        var origHref = safeHref(src.url);
+        if (origHref) {
+          var orig = document.createElement('a');
+          orig.href = origHref;
+          orig.target = '_blank';
+          orig.rel = 'noopener noreferrer';
+          orig.className = 'topic-source-orig';
+          orig.textContent = (src.name || '来源') + ' · 原文 ↗';
+          row.appendChild(orig);
+        } else {
+          var origSpan = document.createElement('span');
+          origSpan.className = 'topic-source-orig';
+          origSpan.textContent = src.name || '来源';
+          row.appendChild(origSpan);
+        }
+        var zh = document.createElement('button');
+        zh.type = 'button';
+        zh.className = 'topic-source-zh';
+        zh.textContent = '中文译文 →';
+        zh.addEventListener('click', function () { openReader(story.id, { sourceIndex: si }); });
+        row.appendChild(zh);
+        srcList.appendChild(row);
+      });
+      card.appendChild(srcList);
       var cmp = renderComparison(story);
       if (cmp) card.appendChild(cmp);
       card.appendChild(renderSourceNote(story));
@@ -656,9 +686,11 @@
     var allStories = (edition.stories || []).concat(Array.isArray(edition.deep_reads) ? edition.deep_reads : []);
     var story = allStories.find(function (s) { return s.id === storyId; });
     if (!story) return;
+    var sourceIndex = opts && typeof opts.sourceIndex === 'number' ? opts.sourceIndex : null;
     if (readerEl.hidden) readerReturnScrollY = window.scrollY;
     markStoryRead(storyId);
     readerStoryId = storyId;
+    readerSourceIndex = sourceIndex;
     try { lastFocusedEl = document.activeElement; } catch (e) { /* ignore */ }
     ['today', 'compare', 'deep', 'me'].forEach(function (k) { tabEls[k].hidden = true; });
     readerEl.hidden = false;
@@ -670,6 +702,64 @@
     back.textContent = '← 返回';
     back.addEventListener('click', function () { closeReader(); });
     readerEl.appendChild(back);
+
+    if (sourceIndex !== null) {
+      var src = (story.sources || [])[sourceIndex];
+      if (!src) {
+        sourceIndex = null;
+        readerSourceIndex = null;
+      } else {
+        var tEyebrow = document.createElement('div');
+        tEyebrow.className = 'eyebrow';
+        tEyebrow.textContent = '专题 · 中文译文 · ' + (src.name || '来源');
+        readerEl.appendChild(tEyebrow);
+        var tTitle = document.createElement('h1');
+        tTitle.className = 'reader-title';
+        tTitle.textContent = story.title || '';
+        readerEl.appendChild(tTitle);
+        var tHint = document.createElement('p');
+        tHint.className = 'topic-reader-hint';
+        var origHref = safeHref(src.url);
+        if (origHref) {
+          var origLink = document.createElement('a');
+          origLink.href = origHref;
+          origLink.target = '_blank';
+          origLink.rel = 'noopener noreferrer';
+          origLink.textContent = (src.name || '来源') + ' · 查看原文 ↗';
+          tHint.appendChild(origLink);
+        } else {
+          tHint.textContent = src.name || '';
+        }
+        readerEl.appendChild(tHint);
+        var tBody = document.createElement('div');
+        tBody.className = 'reader-body';
+        if (Array.isArray(src.body) && src.body.length) {
+          src.body.forEach(function (para) {
+            var tp = document.createElement('p');
+            tp.textContent = para;
+            tBody.appendChild(tp);
+          });
+          if (src.body_truncated) {
+            var truncNote = document.createElement('p');
+            truncNote.className = 'reader-note';
+            truncNote.textContent = '原文较长，以上为前 12 段译文。';
+            tBody.appendChild(truncNote);
+          }
+        } else {
+          var missing = document.createElement('p');
+          missing.className = 'reader-note';
+          missing.textContent = '这条来源暂无中文译文，可点击上方链接查看原文。';
+          tBody.appendChild(missing);
+        }
+        readerEl.appendChild(tBody);
+        try { back.focus(); } catch (e) { /* ignore */ }
+        readerEl.scrollIntoView({ block: 'start' });
+        if (!opts || opts.pushState !== false) {
+          try { window.history.pushState({ dingpan: 'story', story: storyId, src: sourceIndex }, '', buildUrl({ story: storyId, src: sourceIndex })); } catch (e) { /* ignore */ }
+        }
+        return;
+      }
+    }
 
     var eyebrow = document.createElement('div');
     eyebrow.className = 'eyebrow';
@@ -756,6 +846,7 @@
   function closeReaderView(storyId) {
     readerEl.hidden = true;
     readerStoryId = null;
+    readerSourceIndex = null;
     showTab(activeTab);
     if (lastFocusedEl && lastFocusedEl.focus) {
       try { lastFocusedEl.focus(); } catch (e) { /* ignore */ }
@@ -910,6 +1001,7 @@
   function switchTab(tab, silent) {
     readerEl.hidden = true;
     readerStoryId = null;
+    readerSourceIndex = null;
     if (!silent) {
       try { window.history.replaceState({}, '', buildUrl({ tab: tab })); } catch (e) { /* ignore */ }
     }
@@ -923,6 +1015,8 @@
     var story = opts && opts.story !== undefined ? opts.story : readerStoryId;
     if (!tab) params.delete('tab'); else params.set('tab', tab);
     if (!story) params.delete('story'); else params.set('story', story);
+    var src = opts && opts.src !== undefined ? opts.src : readerSourceIndex;
+    if (src === null || src === undefined || src === '') params.delete('src'); else params.set('src', String(src));
     var cat = null;
     if ((tab || activeTab) === 'today') {
       cat = opts && opts.cat !== undefined ? opts.cat : activeCat;
@@ -934,7 +1028,7 @@
   }
 
   function getParams() {
-    var out = { date: null, tab: 'today', story: null, cat: RECOMMEND_TAB };
+    var out = { date: null, tab: 'today', story: null, src: null, cat: RECOMMEND_TAB };
     try {
       var params = new URLSearchParams(window.location.search);
       var d = params.get('date');
@@ -944,6 +1038,8 @@
       var c = params.get('cat');
       if (c && (c === RECOMMEND_TAB || ALL_CATEGORIES.indexOf(c) !== -1)) out.cat = c;
       out.story = params.get('story');
+      var sr = params.get('src');
+      out.src = (sr !== null && /^\d+$/.test(sr)) ? parseInt(sr, 10) : null;
     } catch (e) { /* ignore */ }
     return out;
   }
@@ -976,9 +1072,10 @@
     showTab(activeTab);
     readerEl.hidden = true;
     readerStoryId = null;
+    readerSourceIndex = null;
     loadCommentSummary(edition.date);
     if (p.story) {
-      openReader(p.story, { pushState: false });
+      openReader(p.story, { pushState: false, sourceIndex: p.src });
     }
   }
 
@@ -1038,13 +1135,17 @@
     if (p.date && (!currentEdition || p.date !== currentEdition.date)) { load(p.date); return; }
     if (!currentEdition) { load(); return; }
     if (p.story) {
-      if (p.story !== readerStoryId) openReader(p.story, { pushState: false });
+      var wantSrc = p.src === undefined ? null : p.src;
+      if (p.story !== readerStoryId || wantSrc !== readerSourceIndex) {
+        openReader(p.story, { pushState: false, sourceIndex: wantSrc });
+      }
       return;
     }
     if (!readerEl.hidden || readerStoryId) {
       var closedStory = readerStoryId;
       readerEl.hidden = true;
       readerStoryId = null;
+      readerSourceIndex = null;
       showTab(activeTab);
       restoreReadingPosition(closedStory);
       return;

@@ -655,11 +655,105 @@ def enrich_story(story: dict, config: dict, date: str, assets_dir: Path, idx: in
         print("  稿件增强失败（保留摘要版）: " + story.get("title", "")[:24] + " | " + str(exc)[:80])
 
 
+def _jina_paragraphs(url: str, timeout: float = 20) -> list[str]:
+    """r.jina.ai 兜底抓正文（部分站点如 NYT 返回 403 时使用）。"""
+    try:
+        request = urllib.request.Request("https://r.jina.ai/" + url, headers={"User-Agent": BROWSER_UA, "Accept": "text/plain"})
+        with _urlopen(request, timeout=timeout) as response:
+            text = response.read(1_500_000).decode("utf-8", "ignore")
+    except Exception:  # noqa: BLE001
+        return []
+    out: list[str] = []
+    started = False
+    buf: list[str] = []
+    bad_markers = (
+        "Skip to", "Log in", "Sign in", "Subscribe", "Thank you for your patience",
+        "Section Navigation", "Today’s Paper", "Advertisement", "Credit", "Image", "Listen",
+        "Read more", "Share", "Sections",
+    )
+
+    def keep(para: str) -> bool:
+        if len(para) < 60:
+            return False
+        if "http://" in para or "https://" in para or "](" in para:
+            return False
+        if any(marker in para for marker in bad_markers):
+            return False
+        letters = sum(1 for ch in para if ch.isalpha())
+        return letters >= len(para) * 0.5
+
+    def flush() -> None:
+        nonlocal buf
+        para = " ".join(x.strip() for x in buf).strip()
+        buf = []
+        if keep(para):
+            out.append(para)
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line == "Markdown Content:":
+            started = True
+            continue
+        if not started:
+            continue
+        if line == "":
+            flush()
+            continue
+        if line.startswith("#") or line.startswith("![") or line.startswith("Image") or line.startswith("-"):
+            continue
+        buf.append(line)
+    flush()
+    return out[:12]
+
+
+def enrich_source_translations(story: dict, config: dict) -> None:
+    """专题稿：为每个来源补中文译文（专题页左原文 / 右中文译文）。"""
+    sources = story.get("sources") or []
+    if not story.get("comparison") or len(sources) < 2:
+        return
+    first = sources[0]
+    if isinstance(story.get("body"), list) and story["body"]:
+        first["body"] = story["body"]
+        if story.get("body_truncated"):
+            first["body_truncated"] = True
+    for src in sources:
+        if not isinstance(src, dict) or src.get("body"):
+            continue
+        url = src.get("url") or ""
+        if not url.startswith("http"):
+            continue
+        try:
+            try:
+                html_text = fetch_html(url)
+                paragraphs, _ = extract_article(html_text)
+            except Exception:  # noqa: BLE001
+                paragraphs = []
+            if not paragraphs:
+                paragraphs = _jina_paragraphs(url)
+            if not paragraphs:
+                continue
+            translated = translate_article(story.get("title", ""), paragraphs, config)
+            if translated:
+                src["body"] = translated
+                if len(paragraphs) > 12:
+                    src["body_truncated"] = True
+                if src is first and not story.get("body"):
+                    story["body"] = translated
+                    if len(paragraphs) > 12:
+                        story["body_truncated"] = True
+        except Exception as exc:  # noqa: BLE001
+            print("  来源译文失败（跳过）: " + str(src.get("name") or "")[:24] + " | " + str(exc)[:80])
+
+
 def enrich_edition(output: dict, config: dict, date: str) -> None:
     stories = output.get("stories") or []
     assets_dir = ROOT / "public" / "assets"
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda pair: enrich_story(pair[1], config, date, assets_dir, pair[0]), list(enumerate(stories))))
+    cmp_stories = [s for s in stories if isinstance(s, dict) and s.get("comparison")]
+    if cmp_stories:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda st: enrich_source_translations(st, config), cmp_stories))
     # 封面与头版绑定同一篇稿件（推荐列表第一项；无推荐时取第一条）
     by_id = {s.get("id"): s for s in stories if isinstance(s, dict)}
     head = None
