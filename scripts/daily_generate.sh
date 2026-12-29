@@ -11,6 +11,8 @@ export DEEPSEEK_API_KEY DEEPSEEK_BASE_URL
 
 DATE=$(TZ=Asia/Shanghai date +%Y-%m-%d)
 mkdir -p work
+# 凌晨 VPN 可能断开：生成前确保 Anycast 已连接（断线自动重连，尽量台北节点）
+bash scripts/ensure_vpn.sh >> work/agent-cron.log 2>&1 || true
 echo "===== $(date '+%F %T') generate start $DATE =====" >> work/agent-cron.log
 python3 -u scripts/edition_agent.py run --date "$DATE" >> work/agent-cron.log 2>&1
 RC=$?
