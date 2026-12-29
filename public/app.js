@@ -737,6 +737,7 @@
         readerEl.appendChild(tBody);
         try { back.focus(); } catch (e) { /* ignore */ }
         readerEl.scrollIntoView({ block: 'start' });
+        updateReaderBackPosition();
         if (!opts || opts.pushState !== false) {
           try { window.history.pushState({ dingpan: 'story', story: storyId, src: sourceIndex }, '', buildUrl({ story: storyId, src: sourceIndex })); } catch (e) { /* ignore */ }
         }
@@ -803,9 +804,20 @@
     } else {
       readerEl.scrollIntoView({ block: 'start' });
     }
+    updateReaderBackPosition();
     if (!opts || opts.pushState !== false) {
       try { window.history.pushState({ dingpan: 'story', story: storyId }, '', buildUrl({ story: storyId })); } catch (e) { /* ignore */ }
     }
+  }
+
+  function updateReaderBackPosition() {
+    if (readerEl.hidden) return;
+    var back = readerEl.querySelector('.reader-back');
+    var mast = document.querySelector('.masthead');
+    if (!back) return;
+    var bottom = mast ? mast.getBoundingClientRect().bottom : 0;
+    // 顶部 header 还在视口里时把按钮放到 header 下方，避免挡住右上角的 VANTAGE
+    back.style.top = bottom > 0 ? Math.round(bottom + 8) + 'px' : '10px';
   }
 
   function restoreReadingPosition(storyId) {
@@ -1112,6 +1124,10 @@
   navButtons.forEach(function (btn) {
     btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
   });
+
+  window.addEventListener('scroll', function () {
+    if (!readerEl.hidden) updateReaderBackPosition();
+  }, { passive: true });
 
   window.addEventListener('popstate', function () {
     var p = getParams();
