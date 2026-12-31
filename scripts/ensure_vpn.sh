@@ -37,17 +37,18 @@ screen_unlocked() {
 }
 
 click_connect() {
-  local pos x y cx cy
-  pos=$(osascript -e 'tell application "System Events" to tell (first process whose name contains "Anycast") to get {position, size} of window 1' 2>/dev/null || true)
-  if echo "$pos" | grep -Eq '^[0-9]+, *[0-9]+, *[0-9]+, *[0-9]+$'; then
-    x=$(echo "$pos" | awk -F',' '{gsub(/ /,"",$1); print $1}')
-    y=$(echo "$pos" | awk -F',' '{gsub(/ /,"",$2); print $2}')
-    cx=$((x + 723))
-    cy=$((y + 528))
+  local bounds x y w h cx cy
+  # 用 CGWindowList 取窗口 bounds，不依赖 System Events 自动化权限（osascript 会卡在 TCC 弹窗上）
+  bounds=$(swift -e 'import Foundation; import CoreGraphics; let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []; for w in l { if let o = w[kCGWindowOwnerName as String] as? String, o.contains("Anycast"), let b = w[kCGWindowBounds as String] as? [String: CGFloat] { print(Int(b["X"] ?? 0), Int(b["Y"] ?? 0), Int(b["Width"] ?? 0), Int(b["Height"] ?? 0)); break } }' 2>/dev/null | head -1)
+  if echo "$bounds" | grep -Eq '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$'; then
+    read -r x y w h <<< "$bounds"
+    # 大圆连接按钮圆心：窗口 619,185 900x770 → 1381,518（实测，比例 0.8467 / 0.4325）
+    cx=$(awk -v x="$x" -v w="$w" 'BEGIN {printf "%d", x + w * 0.8467}')
+    cy=$(awk -v y="$y" -v h="$h" 'BEGIN {printf "%d", y + h * 0.4325}')
   else
-    cx=1006; cy=863   # 2026-09-16 窗口 283,335 时的实测坐标
+    cx=1381; cy=518  # 兜底：2026-12-31 实测窗口 619,185 900x770 的圆心
   fi
-  log "click connect button at $cx,$cy (window pos: $pos)"
+  log "click connect button at $cx,$cy (window bounds: $bounds)"
   if [ -x "$CLICLICK" ]; then "$CLICLICK" c:"$cx,$cy" >/dev/null 2>&1 || true; else cliclick c:"$cx,$cy" >/dev/null 2>&1 || true; fi
 }
 
